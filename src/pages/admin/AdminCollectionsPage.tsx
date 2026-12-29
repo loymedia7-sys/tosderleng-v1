@@ -10,7 +10,9 @@ import {
   adminSaveDoc,
   adminUpdateReportStatus,
   adminUpdateUserRole,
+  DEFAULT_SITE_SETTINGS,
   fetchAllAdminCatalog,
+  saveSiteSettings,
   seedBattambangDatabase,
   seedMissingBattambangData,
 } from '../../services/firestoreService';
@@ -44,9 +46,23 @@ type AdminSection =
   | 'settings';
 
 export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ section }) => {
-  const { refreshCatalog, showToast } = useApp();
+  const { siteSettings, refreshCatalog, showToast } = useApp();
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [heroImage, setHeroImage] = useState(siteSettings.heroImage);
+  const [heroTitleKm, setHeroTitleKm] = useState(siteSettings.heroTitleKm || '');
+  const [heroTitleEn, setHeroTitleEn] = useState(siteSettings.heroTitleEn || '');
+  const [heroSubtitleKm, setHeroSubtitleKm] = useState(siteSettings.heroSubtitleKm || '');
+  const [heroSubtitleEn, setHeroSubtitleEn] = useState(siteSettings.heroSubtitleEn || '');
+  const [savingHero, setSavingHero] = useState(false);
+
+  useEffect(() => {
+    setHeroImage(siteSettings.heroImage);
+    setHeroTitleKm(siteSettings.heroTitleKm || '');
+    setHeroTitleEn(siteSettings.heroTitleEn || '');
+    setHeroSubtitleKm(siteSettings.heroSubtitleKm || '');
+    setHeroSubtitleEn(siteSettings.heroSubtitleEn || '');
+  }, [siteSettings]);
   const [data, setData] = useState<{
     destinations: Destination[];
     activities: Activity[];
@@ -956,54 +972,208 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
 
           {/* Settings */}
           {section === 'settings' && (
-            <div className="space-y-4 rounded-2xl bg-white p-5 text-xs ring-1 ring-[#E6E0D0]">
-              <h2 className="text-base font-extrabold text-[#111E16]">Platform Configuration</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl bg-[#FAF9F5] p-3.5">
-                  <div className="font-bold">Brand Identity</div>
-                  <div className="mt-1 text-[#6C8073]">
-                    តោះដើរលេង — TosDerLeng (Battambang Explorer)
+            <div className="space-y-6">
+              {/* Home Hero Banner Editor */}
+              <div className="space-y-4 rounded-2xl bg-white p-5 text-xs ring-1 ring-[#E6E0D0]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-extrabold text-[#111E16]">
+                      Home Hero Banner Image & Headings
+                    </h2>
+                    <p className="mt-0.5 text-[#6C8073]">
+                      Upload a new hero banner photo via Cloudinary or customize the Khmer & English hero text.
+                    </p>
                   </div>
                 </div>
-                <div className="rounded-xl bg-[#FAF9F5] p-3.5">
-                  <div className="font-bold">Languages</div>
-                  <div className="mt-1 text-[#6C8073]">Khmer (primary) & English (secondary)</div>
+
+                {/* Live Hero Preview */}
+                <div className="relative h-48 overflow-hidden rounded-2xl bg-[#022B13] text-white sm:h-56">
+                  {heroImage && (
+                    <img
+                      src={getOptimizedImageUrl(heroImage, { width: 1400 })}
+                      alt="Hero preview"
+                      className="h-full w-full object-cover opacity-55"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-b from-[#022B13]/70 via-[#054722]/45 to-[#022B13]/90" />
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <span className="inline-block rounded-full bg-[#F5C400]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F5C400]">
+                      Live Home Hero Preview
+                    </span>
+                    <div className="mt-1.5 text-lg font-extrabold sm:text-2xl">
+                      {heroTitleKm || 'តោះដើរលេង ខេត្តបាត់ដំបង'}
+                    </div>
+                    <div className="mt-0.5 line-clamp-2 text-xs text-[#E5F3EA]/90">
+                      {heroTitleEn || 'Explore Battambang Like a Local'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Upload & Direct URL */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <ImageUploader
+                    folder="tosderleng/site"
+                    label="Upload New Hero Image to Cloudinary"
+                    onUploaded={(urls) => {
+                      if (urls[0]) {
+                        setHeroImage(urls[0]);
+                        showToast('Hero image uploaded! Click Save Hero Banner to publish.');
+                      }
+                    }}
+                  />
+                  <div className="space-y-2.5">
+                    <label className="block font-bold text-[#111E16]">
+                      Hero Image URL
+                      <input
+                        type="url"
+                        value={heroImage}
+                        onChange={(e) => setHeroImage(e.target.value)}
+                        placeholder="https://res.cloudinary.com/..."
+                        className="mt-1 h-11 w-full rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                      />
+                    </label>
+                    <p className="text-[11px] text-[#6C8073]">
+                      Recommended: wide landscape photo (1600×900 or larger). Uploaded images are automatically optimized with Cloudinary.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Optional Khmer & English Hero Title / Subtitle */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block font-bold text-[#111E16]">
+                    Hero Title (Khmer)
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={heroTitleKm}
+                      onChange={(e) => setHeroTitleKm(e.target.value)}
+                      className="mt-1 h-11 w-full rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                  </label>
+                  <label className="block font-bold text-[#111E16]">
+                    Hero Title (English)
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={heroTitleEn}
+                      onChange={(e) => setHeroTitleEn(e.target.value)}
+                      className="mt-1 h-11 w-full rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                  </label>
+                  <label className="block font-bold text-[#111E16]">
+                    Hero Subtitle (Khmer)
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={heroSubtitleKm}
+                      onChange={(e) => setHeroSubtitleKm(e.target.value)}
+                      className="mt-1 w-full rounded-xl bg-[#FAF9F5] p-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                  </label>
+                  <label className="block font-bold text-[#111E16]">
+                    Hero Subtitle (English)
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={heroSubtitleEn}
+                      onChange={(e) => setHeroSubtitleEn(e.target.value)}
+                      className="mt-1 w-full rounded-xl bg-[#FAF9F5] p-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={savingHero || !heroImage.trim()}
+                    onClick={async () => {
+                      setSavingHero(true);
+                      try {
+                        await saveSiteSettings({
+                          id: 'site',
+                          heroImage: heroImage.trim(),
+                          heroTitleKm: heroTitleKm.trim(),
+                          heroTitleEn: heroTitleEn.trim(),
+                          heroSubtitleKm: heroSubtitleKm.trim(),
+                          heroSubtitleEn: heroSubtitleEn.trim(),
+                        });
+                        await refreshCatalog();
+                        showToast('Home Hero Banner saved and live!');
+                      } finally {
+                        setSavingHero(false);
+                      }
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#054722] px-5 font-bold text-white disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4 text-[#F5C400]" />
+                    {savingHero ? 'Saving...' : 'Save Hero Banner'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHeroImage(DEFAULT_SITE_SETTINGS.heroImage);
+                      setHeroTitleKm(DEFAULT_SITE_SETTINGS.heroTitleKm || '');
+                      setHeroTitleEn(DEFAULT_SITE_SETTINGS.heroTitleEn || '');
+                      setHeroSubtitleKm(DEFAULT_SITE_SETTINGS.heroSubtitleKm || '');
+                      setHeroSubtitleEn(DEFAULT_SITE_SETTINGS.heroSubtitleEn || '');
+                    }}
+                    className="min-h-[44px] rounded-xl bg-[#FAF9F5] px-4 font-bold text-[#43564A] ring-1 ring-[#E6E0D0]"
+                  >
+                    Restore Default Hero
+                  </button>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const added = await seedMissingBattambangData();
-                    await refreshCatalog();
-                    showToast(
-                      added > 0
-                        ? `Imported ${added} missing places & items!`
-                        : 'All web places are already stored in Firestore!'
-                    );
-                  }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#054722] px-5 font-bold text-white"
-                >
-                  <Database className="h-4 w-4 text-[#F5C400]" />
-                  Import Missing Web Places (Keep My Edits)
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (
-                      !window.confirm(
-                        'Reset all default Battambang places back to original defaults? Custom edits on default IDs will be overwritten.'
+
+              {/* Platform Configuration & Data Sync */}
+              <div className="space-y-4 rounded-2xl bg-white p-5 text-xs ring-1 ring-[#E6E0D0]">
+                <h2 className="text-base font-extrabold text-[#111E16]">Platform Configuration</h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl bg-[#FAF9F5] p-3.5">
+                    <div className="font-bold">Brand Identity</div>
+                    <div className="mt-1 text-[#6C8073]">
+                      តោះដើរលេង — TosDerLeng (Battambang Explorer)
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF9F5] p-3.5">
+                    <div className="font-bold">Languages</div>
+                    <div className="mt-1 text-[#6C8073]">Khmer (primary) & English (secondary)</div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const added = await seedMissingBattambangData();
+                      await refreshCatalog();
+                      showToast(
+                        added > 0
+                          ? `Imported ${added} missing places & items!`
+                          : 'All web places are already stored in Firestore!'
+                      );
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#054722] px-5 font-bold text-white"
+                  >
+                    <Database className="h-4 w-4 text-[#F5C400]" />
+                    Import Missing Web Places (Keep My Edits)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (
+                        !window.confirm(
+                          'Reset all default Battambang places back to original defaults? Custom edits on default IDs will be overwritten.'
+                        )
                       )
-                    )
-                      return;
-                    await seedBattambangDatabase();
-                    await refreshCatalog();
-                    showToast('Battambang defaults restored!');
-                  }}
-                  className="min-h-[44px] rounded-xl bg-[#FAF9F5] px-5 font-bold text-[#43564A] ring-1 ring-[#E6E0D0]"
-                >
-                  Reset Default Seed Data
-                </button>
+                        return;
+                      await seedBattambangDatabase();
+                      await refreshCatalog();
+                      showToast('Battambang defaults restored!');
+                    }}
+                    className="min-h-[44px] rounded-xl bg-[#FAF9F5] px-5 font-bold text-[#43564A] ring-1 ring-[#E6E0D0]"
+                  >
+                    Reset Default Seed Data
+                  </button>
+                </div>
               </div>
             </div>
           )}

@@ -85,11 +85,20 @@ rules_version = '2';
 //   - destinationViews: map (optional, <=500 keys)
 //   - updatedAt: string (optional, <=40)
 //
+// Collection: settings/{docId} (Public doc: settings/site)
+//   - id: string (optional, == docId, 1..80)
+//   - heroImage: string (required, http(s) URL <=1000)
+//   - heroTitleKm: string (optional, <=200)
+//   - heroTitleEn: string (optional, <=200)
+//   - heroSubtitleKm: string (optional, <=500)
+//   - heroSubtitleEn: string (optional, <=500)
+//   - updatedAt: string (optional, <=40)
+//
 // Collection: users/{userId} (Contains PII: email)
 //   - id: string (required on create == userId, immutable, 1..128)
 //   - displayName: string (required, 1..120)
 //   - photoURL: string (optional, empty or http(s) URL <=1000)
-//   - email: string (required, valid email <=200, immutable for non-admin)
+//   - email: string (required, valid email <=200, immutable)
 //   - preferredLanguage: string (required, 'km' | 'en')
 //   - role: string (required, 'visitor' | 'admin', immutable for non-admin)
 //   - createdAt: string (optional, immutable, <=40)
@@ -130,11 +139,11 @@ rules_version = '2';
 //   - estimatedDurationHours: number (optional, 0..720)
 //   - isCurated: bool (optional, false on visitor create, immutable for non-admin)
 //   - isPublic: bool (required)
-//   - createdAt: string (optional, immutable for non-admin, <=40)
+//   - createdAt: string (optional, immutable, <=40)
 //   - updatedAt: string (optional, <=40)
 //
 // Collection: visitorPhotos/{photoId}
-//   - id: string (optional, 1..120)
+//   - id: string (optional, == photoId, 1..120)
 //   - destinationId: string (required, immutable, 1..120)
 //   - userId: string (required, immutable, 1..128)
 //   - userName: string (optional, 1..120)
@@ -144,7 +153,7 @@ rules_version = '2';
 //   - createdAt: string (optional, immutable, <=40)
 //
 // Collection: reports/{reportId}
-//   - id: string (optional, 1..120)
+//   - id: string (optional, == reportId, 1..120)
 //   - targetType: string (required, immutable, 'review' | 'visitorPhoto')
 //   - targetId: string (required, immutable, 1..260)
 //   - reporterId: string (required, immutable, 1..128)
@@ -165,11 +174,14 @@ rules_version = '2';
 // - analytics:
 //     get: public for docId == 'overview', or admin; list: admin only
 //     create/update/delete: admin only (validated)
+// - settings:
+//     get: public for docId == 'site', or admin; list: admin only
+//     create/update/delete: admin only (validated, id == docId if present)
 // - users:
 //     get: owner(userId) or admin; list: admin only (protects email PII)
-//     create: owner(userId) with role == 'visitor' (or bootstrap admin)
+//     create: owner(userId) with verified matching email and role == 'visitor' (or bootstrap admin)
 //     update: owner(userId) (displayName, photoURL, preferredLanguage only; id/email/role/createdAt immutable)
-//             or admin (id/createdAt immutable)
+//             or admin (id/email/createdAt immutable)
 //     delete: admin only
 // - favorites:
 //     get/list: owner(userId) or admin
@@ -187,7 +199,7 @@ rules_version = '2';
 // - itineraries:
 //     get/list: public if isPublic == true, owner(ownerId), or admin
 //     create: signed-in user (ownerId == uid, isCurated == false) or admin
-//     update: owner(ownerId) (ownerId, isCurated, createdAt immutable) or admin
+//     update: owner(ownerId) (ownerId, isCurated, createdAt immutable) or admin (createdAt immutable)
 //     delete: owner(ownerId) or admin
 // - visitorPhotos:
 //     get/list: public if status == 'approved', owner(userId), or admin
@@ -531,6 +543,21 @@ service cloud.firestore {
         && isValidOptionalString(data, 'updatedAt', 40);
     }
 
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['heroImage'])
+        && data.keys().hasOnly([
+          'id', 'heroImage', 'heroTitleKm', 'heroTitleEn',
+          'heroSubtitleKm', 'heroSubtitleEn', 'updatedAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 80)
+        && isValidUrl(data.heroImage, 1000)
+        && isValidOptionalString(data, 'heroTitleKm', 200)
+        && isValidOptionalString(data, 'heroTitleEn', 200)
+        && isValidOptionalString(data, 'heroSubtitleKm', 500)
+        && isValidOptionalString(data, 'heroSubtitleEn', 500)
+        && isValidOptionalString(data, 'updatedAt', 40);
+    }
+
     function isValidUser(data) {
       return data.keys().hasAll(['displayName', 'email', 'preferredLanguage', 'role'])
         && data.keys().hasOnly([
@@ -665,7 +692,7 @@ service cloud.firestore {
     // -----------------------------------------------------------
 
     match /destinations/{destinationId} {
-      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow get: if (resource != null && resource.data.status == 'published') || isAdmin();
       allow list: if resource.data.status == 'published' || isAdmin();
       allow create: if isAdmin() && isValidDestination(request.resource.data);
       allow update: if isAdmin() && isValidDestination(request.resource.data);
@@ -673,7 +700,7 @@ service cloud.firestore {
     }
 
     match /activities/{activityId} {
-      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow get: if (resource != null && resource.data.status == 'published') || isAdmin();
       allow list: if resource.data.status == 'published' || isAdmin();
       allow create: if isAdmin() && isValidActivity(request.resource.data);
       allow update: if isAdmin() && isValidActivity(request.resource.data);
@@ -681,7 +708,7 @@ service cloud.firestore {
     }
 
     match /subLocations/{subLocationId} {
-      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow get: if (resource != null && resource.data.status == 'published') || isAdmin();
       allow list: if resource.data.status == 'published' || isAdmin();
       allow create: if isAdmin() && isValidSubLocation(request.resource.data);
       allow update: if isAdmin() && isValidSubLocation(request.resource.data);
@@ -703,7 +730,7 @@ service cloud.firestore {
     }
 
     match /services/{serviceId} {
-      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow get: if (resource != null && resource.data.status == 'published') || isAdmin();
       allow list: if resource.data.status == 'published' || isAdmin();
       allow create: if isAdmin() && isValidService(request.resource.data);
       allow update: if isAdmin() && isValidService(request.resource.data);
@@ -715,6 +742,18 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin() && isValidAnalytics(request.resource.data);
       allow update: if isAdmin() && isValidAnalytics(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow get: if docId == 'site' || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidSiteSettings(request.resource.data)
+        && (!('id' in request.resource.data) || request.resource.data.id == docId);
+      allow update: if isAdmin()
+        && isValidSiteSettings(request.resource.data)
+        && (!('id' in request.resource.data) || request.resource.data.id == docId);
       allow delete: if isAdmin();
     }
 
@@ -737,7 +776,7 @@ service cloud.firestore {
           && areImmutableFieldsUnchanged(['id', 'email', 'role', 'createdAt']))
         || (isAdmin()
           && isValidUser(request.resource.data)
-          && areImmutableFieldsUnchanged(['id', 'createdAt']));
+          && areImmutableFieldsUnchanged(['id', 'email', 'createdAt']));
       allow delete: if isAdmin();
     }
 
@@ -812,6 +851,7 @@ service cloud.firestore {
                   && (!('id' in resource.data) || resource.data.id == itineraryId))))
         || (isAdmin()
           && isValidItinerary(request.resource.data)
+          && areImmutableFieldsUnchanged(['createdAt'])
           && (!('id' in request.resource.data) || request.resource.data.id == itineraryId));
       allow delete: if (isAuthenticated() && resource.data.ownerId == request.auth.uid) || isAdmin();
     }
@@ -826,7 +866,8 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && isValidVisitorPhoto(request.resource.data)
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == 'pending';
+        && request.resource.data.status == 'pending'
+        && (!('id' in request.resource.data) || request.resource.data.id == photoId);
       allow update: if isAdmin()
         && isValidVisitorPhoto(request.resource.data)
         && areImmutableFieldsUnchanged(['id', 'destinationId', 'userId', 'url', 'createdAt']);
@@ -838,7 +879,8 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && isValidReport(request.resource.data)
         && request.resource.data.reporterId == request.auth.uid
-        && request.resource.data.status == 'open';
+        && request.resource.data.status == 'open'
+        && (!('id' in request.resource.data) || request.resource.data.id == reportId);
       allow update: if isAdmin()
         && isValidReport(request.resource.data)
         && areImmutableFieldsUnchanged(['id', 'targetType', 'targetId', 'reporterId', 'reason', 'createdAt']);

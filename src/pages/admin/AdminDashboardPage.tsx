@@ -109,6 +109,12 @@ export const AdminDashboardPage: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link
+              to="/admin/settings"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/15 px-4 text-xs font-bold text-white hover:bg-white/25"
+            >
+              Change Hero Banner
+            </Link>
             <button
               type="button"
               disabled={seeding}

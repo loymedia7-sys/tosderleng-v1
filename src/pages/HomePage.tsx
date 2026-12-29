@@ -29,6 +29,7 @@ export const HomePage: React.FC = () => {
     activities,
     services,
     itineraries,
+    siteSettings,
   } = useApp();
   const [queryText, setQueryText] = useState('');
   const navigate = useNavigate();
@@ -41,6 +42,15 @@ export const HomePage: React.FC = () => {
     .slice(0, 4);
   const foodAndStays = services.filter((s) => s.type === 'food' || s.type === 'stay').slice(0, 6);
 
+  const heroTitle =
+    lang === 'km'
+      ? siteSettings.heroTitleKm || t('heroTitle', lang)
+      : siteSettings.heroTitleEn || t('heroTitle', lang);
+  const heroSubtitle =
+    lang === 'km'
+      ? siteSettings.heroSubtitleKm || t('heroDesc', lang)
+      : siteSettings.heroSubtitleEn || t('heroDesc', lang);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     navigate(`/search?q=${encodeURIComponent(queryText.trim())}`);
@@ -51,9 +61,9 @@ export const HomePage: React.FC = () => {
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-[#022B13] text-white">
         <img
-          src="https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=1600&q=85"
+          src={getOptimizedImageUrl(siteSettings.heroImage, { width: 1600 })}
           alt="Battambang landscape"
-          className="absolute inset-0 h-full w-full object-cover opacity-45"
+          className="absolute inset-0 h-full w-full object-cover opacity-50"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#022B13]/80 via-[#054722]/60 to-[#022B13]/95" />
 
@@ -64,10 +74,10 @@ export const HomePage: React.FC = () => {
               {lang === 'km' ? 'ខេត្តបាត់ដំបង • កម្ពុជា' : 'Battambang Province • Cambodia'}
             </span>
             <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-              {t('heroTitle', lang)}
+              {heroTitle}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#E5F3EA]/90 sm:text-base">
-              {t('heroDesc', lang)}
+              {heroSubtitle}
             </p>
 
             {/* Hero Search */}

@@ -219,6 +219,16 @@ export interface PlatformAnalytics {
   updatedAt: string;
 }
 
+export interface SiteSettings {
+  id: string;
+  heroImage: string;
+  heroTitleKm?: string;
+  heroTitleEn?: string;
+  heroSubtitleKm?: string;
+  heroSubtitleEn?: string;
+  updatedAt?: string;
+}
+
 export interface MapLocationEntity {
   entityType: 'destination' | 'subLocation' | 'service';
   entityId: string;

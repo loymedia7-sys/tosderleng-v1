@@ -41,10 +41,43 @@ import type {
   PlatformAnalytics,
   Review,
   ServiceItem,
+  SiteSettings,
   SubLocation,
   UserProfile,
   VisitorPhoto,
 } from '../types';
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  id: 'site',
+  heroImage:
+    'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=1600&q=85',
+  heroTitleKm: 'តោះដើរលេង ខេត្តបាត់ដំបង',
+  heroTitleEn: 'Explore Battambang Like a Local',
+  heroSubtitleKm:
+    'ស្វែងរកតំបន់ទេសចរណ៍ ប្រាសាទបុរាណ ភ្នំធម្មជាតិ ម្ហូបឆ្ងាញ់ និងផែនទីបង្ហាញផ្លូវនៅទូទាំងខេត្តបាត់ដំបង',
+  heroSubtitleEn:
+    'Discover ancient temples, limestone caves, bamboo trains, local food, and interactive trails across Battambang Province.',
+};
+
+export async function saveSiteSettings(settings: SiteSettings) {
+  try {
+    await setDoc(
+      doc(db, 'settings', 'site'),
+      {
+        id: 'site',
+        heroImage: settings.heroImage,
+        heroTitleKm: settings.heroTitleKm || '',
+        heroTitleEn: settings.heroTitleEn || '',
+        heroSubtitleKm: settings.heroSubtitleKm || '',
+        heroSubtitleEn: settings.heroSubtitleEn || '',
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'settings/site');
+  }
+}
 
 export async function fetchPublicCatalog() {
   try {
@@ -81,6 +114,20 @@ export async function fetchPublicCatalog() {
       // Analytics doc may not exist yet
     }
 
+    let siteSettings: SiteSettings = DEFAULT_SITE_SETTINGS;
+    try {
+      const setSnap = await getDoc(doc(db, 'settings', 'site'));
+      if (setSnap.exists()) {
+        siteSettings = {
+          ...DEFAULT_SITE_SETTINGS,
+          ...(setSnap.data() as Partial<SiteSettings>),
+          id: 'site',
+        };
+      }
+    } catch {
+      // Site settings doc may not exist yet
+    }
+
     const isSeeded = destinations.length > 0;
     return {
       isSeeded,
@@ -93,6 +140,7 @@ export async function fetchPublicCatalog() {
       itineraries: itineraries.length > 0 ? itineraries : SEED_ITINERARIES,
       visitorPhotos,
       analytics,
+      siteSettings,
     };
   } catch (err) {
     console.warn('Firestore public catalog fetch fallback:', err);
@@ -107,6 +155,7 @@ export async function fetchPublicCatalog() {
       itineraries: SEED_ITINERARIES,
       visitorPhotos: [] as VisitorPhoto[],
       analytics: SEED_ANALYTICS,
+      siteSettings: DEFAULT_SITE_SETTINGS,
     };
   }
 }

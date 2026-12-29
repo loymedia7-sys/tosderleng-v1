@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth, signInWithGooglePopup, signOutUser } from '../lib/firebase';
 import {
+  DEFAULT_SITE_SETTINGS,
   ensureUserProfile,
   fetchPublicCatalog,
   seedMissingBattambangData,
@@ -19,6 +20,7 @@ import type {
   Language,
   PlatformAnalytics,
   ServiceItem,
+  SiteSettings,
   SubLocation,
   UserProfile,
   VisitorPhoto,
@@ -46,6 +48,7 @@ interface AppContextValue {
   itineraries: Itinerary[];
   visitorPhotos: VisitorPhoto[];
   analytics: PlatformAnalytics;
+  siteSettings: SiteSettings;
   refreshCatalog: () => Promise<void>;
   favorites: Favorite[];
   isFavorited: (destinationId: string) => boolean;
@@ -80,6 +83,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [itineraries, setItineraries] = useState<Itinerary[]>([]);
   const [visitorPhotos, setVisitorPhotos] = useState<VisitorPhoto[]>([]);
   const [analytics, setAnalytics] = useState<PlatformAnalytics>(SEED_ANALYTICS);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
 
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -104,6 +108,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setItineraries(data.itineraries);
     setVisitorPhotos(data.visitorPhotos);
     setAnalytics(data.analytics);
+    setSiteSettings(data.siteSettings);
     setCatalogLoading(false);
   }, []);
 
@@ -258,6 +263,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       itineraries,
       visitorPhotos,
       analytics,
+      siteSettings,
       refreshCatalog,
       favorites,
       isFavorited,
@@ -288,6 +294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       itineraries,
       visitorPhotos,
       analytics,
+      siteSettings,
       refreshCatalog,
       favorites,
       isFavorited,

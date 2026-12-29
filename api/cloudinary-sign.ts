@@ -17,6 +17,7 @@ const ALLOWED_FOLDERS = new Set([
   'tosderleng/services',
   'tosderleng/reviews',
   'tosderleng/visitor-photos',
+  'tosderleng/site',
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

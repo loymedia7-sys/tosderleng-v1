@@ -215,6 +215,21 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["totalViews"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public homepage hero banner image and localized hero headings managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "heroImage": { "type": "string", "maxLength": 1000 },
+        "heroTitleKm": { "type": "string", "maxLength": 200 },
+        "heroTitleEn": { "type": "string", "maxLength": 200 },
+        "heroSubtitleKm": { "type": "string", "maxLength": 500 },
+        "heroSubtitleEn": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["heroImage"]
     }
   },
   "firestore": {
@@ -269,6 +284,10 @@
     "/analytics/{docId}": {
       "schema": "Analytics",
       "description": "Aggregated platform statistics"
+    },
+    "/settings/{docId}": {
+      "schema": "SiteSettings",
+      "description": "Site-wide hero banner and display settings"
     }
   }
 }
