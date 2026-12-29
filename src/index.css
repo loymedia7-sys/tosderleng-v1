@@ -23,7 +23,7 @@
   }
 
   html {
-    font-family: 'Kantumruy Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Battambang', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
     overflow-x: hidden;
@@ -33,17 +33,17 @@
     background-color: var(--ivory-50);
     color: var(--ink-900);
     overflow-x: hidden;
-    line-height: 1.65;
+    line-height: 1.7;
   }
 }
 
 .font-en {
-  font-family: 'Plus Jakarta Sans', 'Kantumruy Pro', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Battambang', system-ui, sans-serif;
 }
 
 .font-km {
-  font-family: 'Kantumruy Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
-  line-height: 1.75;
+  font-family: 'Battambang', 'Plus Jakarta Sans', system-ui, sans-serif;
+  line-height: 1.8;
 }
 
 .safe-bottom {
@@ -65,7 +65,7 @@
 
 /* Custom Leaflet marker & cluster theming */
 .leaflet-container {
-  font-family: 'Kantumruy Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Battambang', 'Plus Jakarta Sans', system-ui, sans-serif;
   background: #e9efe9;
 }
 

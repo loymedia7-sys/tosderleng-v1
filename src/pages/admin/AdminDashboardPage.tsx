@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity as ActivityIcon,
   Compass,
   Database,
   Eye,
   MapPin,
   MessageSquare,
+  Monitor,
   Plus,
+  Smartphone,
   Star,
   Users,
 } from 'lucide-react';
@@ -16,12 +19,20 @@ import {
   fetchAllAdminCatalog,
   seedMissingBattambangData,
 } from '../../services/firestoreService';
+import { fetchLivePresence, type LivePresenceSnapshot } from '../../lib/presence';
 import type { Destination, Review, UserProfile } from '../../types';
 
 export const AdminDashboardPage: React.FC = () => {
   const { refreshCatalog, showToast } = useApp();
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
+  const [presence, setPresence] = useState<LivePresenceSnapshot>({
+    activeCount: 1,
+    mobile: 0,
+    desktop: 1,
+    pages: [],
+    updatedAt: new Date().toISOString(),
+  });
   const [stats, setStats] = useState({
     destinations: [] as Destination[],
     activitiesCount: 0,
@@ -61,6 +72,21 @@ export const AdminDashboardPage: React.FC = () => {
 
   useEffect(() => {
     load(true);
+  }, []);
+
+  // Poll live Currently Visiting count every 8 seconds
+  useEffect(() => {
+    let active = true;
+    const poll = async () => {
+      const snap = await fetchLivePresence();
+      if (active) setPresence(snap);
+    };
+    poll();
+    const timer = window.setInterval(poll, 8000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, []);
 
   const handleSeed = async () => {
@@ -133,15 +159,42 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI Cards */}
+        {/* KPI Cards (Including Real-Time Currently Visiting) */}
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((n) => (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {[1, 2, 3, 4, 5].map((n) => (
               <div key={n} className="h-24 animate-pulse rounded-2xl bg-white ring-1 ring-[#E6E0D0]" />
             ))}
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {/* Live Currently Visiting KPI */}
+            <div className="rounded-2xl bg-gradient-to-br from-[#F2F9F4] to-white p-4 shadow-sm ring-1 ring-emerald-500/35">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-600" />
+                  </span>
+                  Currently Visiting
+                </span>
+                <ActivityIcon className="h-5 w-5 text-emerald-700" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold text-[#054722]">
+                {presence.activeCount}
+              </div>
+              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[#43564A]">
+                <span className="inline-flex items-center gap-0.5">
+                  <Smartphone className="h-3 w-3" /> {presence.mobile}
+                </span>
+                <span>•</span>
+                <span className="inline-flex items-center gap-0.5">
+                  <Monitor className="h-3 w-3" /> {presence.desktop}
+                </span>
+                <span className="text-emerald-700 font-semibold">Live</span>
+              </div>
+            </div>
+
             {[
               { label: 'Destinations', val: stats.destinations.length, icon: MapPin, sub: `${stats.subLocationsCount} sub-locations` },
               { label: 'Activities', val: stats.activitiesCount, icon: Compass, sub: `${stats.servicesCount} food & stays` },
@@ -163,6 +216,32 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* Active Pages Right Now */}
+        {presence.pages.length > 0 && (
+          <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]">
+            <div className="flex items-center justify-between">
+              <h3 className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-[#054722]">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Live Active Pages ({presence.activeCount} visiting now)
+              </h3>
+              <span className="text-[11px] text-[#6C8073]">Auto-refreshes every 8s</span>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {presence.pages.map((p) => (
+                <span
+                  key={p.path}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF9F5] px-3 py-1 text-xs font-semibold text-[#111E16] ring-1 ring-[#E6E0D0]"
+                >
+                  <span className="font-mono text-[11px] text-[#054722]">{p.path}</span>
+                  <span className="rounded-full bg-[#054722] px-1.5 py-0.5 text-[10px] font-bold text-[#F5C400]">
+                    {p.count}
+                  </span>
+                </span>
+              ))}
+            </div>
           </div>
         )}
 

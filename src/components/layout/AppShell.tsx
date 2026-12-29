@@ -140,7 +140,9 @@ export const AppShell: React.FC<AppShellProps> = ({
       )}
 
       {/* Main Content */}
-      <main className={`flex-1 ${fullBleed ? '' : 'pb-24 lg:pb-12'}`}>{children}</main>
+      <main className={`min-w-0 flex-1 overflow-x-clip ${fullBleed ? '' : 'pb-24 lg:pb-12'}`}>
+        {children}
+      </main>
 
       {/* Footer (desktop & non-map pages) */}
       {!hideFooter && !isMapPage && (

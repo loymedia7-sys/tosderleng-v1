@@ -13,6 +13,15 @@ interface DestinationCardProps {
   distanceKm?: number | null;
 }
 
+function getCompactFeeLabel(rawFee: string | undefined, isFree: boolean, lang: 'km' | 'en'): string {
+  if (isFree) return t('freeEntry', lang);
+  const fee = (rawFee || '').trim();
+  if (!fee) return t('paidEntry', lang);
+  // Strip trailing parenthetical notes like "(includes cave & cliff)" so narrow 2-col cards stay clean
+  const concise = fee.split(/[(\/]/)[0].trim();
+  return concise || fee;
+}
+
 export const DestinationCard: React.FC<DestinationCardProps> = ({
   destination,
   variant = 'grid',
@@ -29,7 +38,7 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
 
   if (variant === 'list') {
     return (
-      <div className="group flex gap-3.5 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#E6E0D0]/70 transition hover:shadow-md">
+      <div className="group flex min-w-0 gap-3.5 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#E6E0D0]/70 transition hover:shadow-md">
         <Link
           to={`/places/${destination.slug}`}
           className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-[#E5F3EA]"
@@ -105,11 +114,11 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
 
   return (
     <div
-      className={`group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]/80 transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]/80 transition hover:-translate-y-0.5 hover:shadow-md ${
         variant === 'compact' ? 'w-[240px] shrink-0 sm:w-[285px]' : 'w-full min-w-0'
       }`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#E5F3EA]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E5F3EA]">
         <Link to={`/places/${destination.slug}`} className="block h-full w-full">
           <img
             src={imgSrc}
@@ -120,7 +129,7 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
         </Link>
 
-        <div className="absolute left-2 top-2 flex max-w-[72%] flex-wrap gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
+        <div className="absolute left-2 top-2 flex max-w-[70%] flex-wrap gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
           {category && (
             <span
               className="truncate rounded-full px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm backdrop-blur-sm sm:px-2.5 sm:py-1 sm:text-[11px]"
@@ -146,29 +155,29 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
         </button>
 
         <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1 text-[10px] text-white sm:bottom-2.5 sm:left-3 sm:right-3 sm:text-xs">
-          <span className="inline-flex min-w-0 items-center gap-0.5 rounded-full bg-black/50 px-2 py-0.5 font-medium backdrop-blur-sm sm:gap-1 sm:px-2.5 sm:py-1">
+          <span className="inline-flex min-w-0 items-center gap-0.5 rounded-full bg-black/55 px-2 py-0.5 font-medium backdrop-blur-sm sm:gap-1 sm:px-2.5 sm:py-1">
             <MapPin className="h-3 w-3 shrink-0 text-[#F5C400] sm:h-3.5 sm:w-3.5" />
             <span className="truncate">
               {district ? pickLocalized(district.name, lang) : 'Battambang'}
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-black/50 px-1.5 py-0.5 font-bold backdrop-blur-sm sm:gap-1 sm:px-2.5 sm:py-1">
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 font-bold backdrop-blur-sm sm:gap-1 sm:px-2.5 sm:py-1">
             <Star className="h-3 w-3 fill-[#F5C400] text-[#F5C400] sm:h-3.5 sm:w-3.5" />
             {destination.rating.average.toFixed(1)}
           </span>
         </div>
       </div>
 
-      <Link to={`/places/${destination.slug}`} className="flex flex-1 flex-col p-2.5 sm:p-3.5">
+      <Link to={`/places/${destination.slug}`} className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3.5">
         <h3 className="line-clamp-2 text-[13px] font-extrabold leading-snug text-[#111E16] group-hover:text-[#054722] sm:line-clamp-1 sm:text-base">
           {pickLocalized(destination.name, lang)}
         </h3>
-        <p className="mt-1 line-clamp-1 text-[11px] leading-relaxed text-[#6C8073] sm:line-clamp-2 sm:text-xs">
+        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#6C8073] sm:text-xs">
           {pickLocalized(destination.description, lang)}
         </p>
-        <div className="mt-auto flex items-center justify-between gap-1 border-t border-[#F2EFE6] pt-2 text-[10px] sm:mt-3 sm:pt-2.5 sm:text-xs">
-          <span className="truncate font-semibold text-[#054722]">
-            {destination.isFree ? t('freeEntry', lang) : destination.visitorInfo.entranceFee.foreigner}
+        <div className="mt-auto flex items-center justify-between gap-1.5 border-t border-[#F2EFE6] pt-2 text-[11px] sm:pt-2.5 sm:text-xs">
+          <span className="min-w-0 truncate font-bold text-[#054722]">
+            {getCompactFeeLabel(destination.visitorInfo.entranceFee.foreigner, destination.isFree, lang)}
           </span>
           {distanceKm != null ? (
             <span className="shrink-0 font-semibold text-[#43564A]">
