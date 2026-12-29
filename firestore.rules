@@ -102,6 +102,7 @@ rules_version = '2';
 //   - preferredLanguage: string (required, 'km' | 'en')
 //   - role: string (required, 'visitor' | 'admin', immutable for non-admin)
 //   - createdAt: string (optional, immutable, <=40)
+//   - lastLoginAt: string (optional, <=40)
 //
 // Collection: favorites/{favoriteId} (ID: {userId}_{destinationId})
 //   - id: string (optional, == favoriteId, 1..260)
@@ -161,6 +162,21 @@ rules_version = '2';
 //   - status: string (required, 'open' | 'resolved' | 'dismissed', 'open' on create)
 //   - createdAt: string (optional, immutable, <=40)
 //
+// Collection: visitLogs/{visitId} (ID: {date}_{sessionId})
+//   - id: string (optional, == visitId, 1..80)
+//   - date: string (required, ^[0-9]{4}-[0-9]{2}-[0-9]{2}$)
+//   - sessionId: string (required, ^[a-zA-Z0-9_-]{4,64}$)
+//   - path: string (required, 1..120, ^/.*)
+//   - device: string (required, 'mobile' | 'desktop')
+//   - createdAt: string (required, 10..40)
+//
+// Collection: authEvents/{eventId} (ID: {date}_{userId}_{type})
+//   - id: string (optional, == eventId, 1..160)
+//   - date: string (required, ^[0-9]{4}-[0-9]{2}-[0-9]{2}$)
+//   - userId: string (required, 1..128)
+//   - type: string (required, 'register' | 'login')
+//   - createdAt: string (required, 10..40)
+//
 // ===============================================================
 // Access Matrix
 // ===============================================================
@@ -180,7 +196,7 @@ rules_version = '2';
 // - users:
 //     get: owner(userId) or admin; list: admin only (protects email PII)
 //     create: owner(userId) with verified matching email and role == 'visitor' (or bootstrap admin)
-//     update: owner(userId) (displayName, photoURL, preferredLanguage only; id/email/role/createdAt immutable)
+//     update: owner(userId) (displayName, photoURL, preferredLanguage, lastLoginAt only; id/email/role/createdAt immutable)
 //             or admin (id/email/createdAt immutable)
 //     delete: admin only
 // - favorites:
@@ -210,6 +226,13 @@ rules_version = '2';
 //     get/list/delete: admin only
 //     create: signed-in user (reporterId == uid, status == 'open')
 //     update: admin only (targetType, targetId, reporterId, reason, createdAt immutable)
+// - visitLogs:
+//     get/list/update/delete: admin only (validated on update)
+//     create: public/anonymous with strict schema and deterministic ID {date}_{sessionId}
+// - authEvents:
+//     get: owner deterministic daily ID {date}_{uid}_{login|register} or admin; list: admin only
+//     create: signed-in user for own userId with deterministic ID {date}_{uid}_{type}
+//     update/delete: admin only (validated on update)
 //
 // ===============================================================
 
@@ -562,7 +585,7 @@ service cloud.firestore {
       return data.keys().hasAll(['displayName', 'email', 'preferredLanguage', 'role'])
         && data.keys().hasOnly([
           'id', 'displayName', 'photoURL', 'email',
-          'preferredLanguage', 'role', 'createdAt'
+          'preferredLanguage', 'role', 'createdAt', 'lastLoginAt'
         ])
         && isValidOptionalNonEmptyString(data, 'id', 128)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
@@ -570,7 +593,8 @@ service cloud.firestore {
         && isValidEmail(data.email)
         && data.preferredLanguage in ['km', 'en']
         && data.role in ['visitor', 'admin']
-        && isValidOptionalString(data, 'createdAt', 40);
+        && isValidOptionalString(data, 'createdAt', 40)
+        && isValidOptionalString(data, 'lastLoginAt', 40);
     }
 
     function isValidFavorite(data) {
@@ -685,6 +709,27 @@ service cloud.firestore {
         && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500
         && data.status in ['open', 'resolved', 'dismissed']
         && isValidOptionalString(data, 'createdAt', 40);
+    }
+
+    function isValidVisitLog(data) {
+      return data.keys().hasAll(['date', 'sessionId', 'path', 'device', 'createdAt'])
+        && data.keys().hasOnly(['id', 'date', 'sessionId', 'path', 'device', 'createdAt'])
+        && isValidOptionalNonEmptyString(data, 'id', 80)
+        && data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.sessionId is string && data.sessionId.matches('^[a-zA-Z0-9_-]{4,64}$')
+        && data.path is string && data.path.size() >= 1 && data.path.size() <= 120 && data.path.matches('^/.*')
+        && data.device in ['mobile', 'desktop']
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidAuthEvent(data) {
+      return data.keys().hasAll(['date', 'userId', 'type', 'createdAt'])
+        && data.keys().hasOnly(['id', 'date', 'userId', 'type', 'createdAt'])
+        && isValidOptionalNonEmptyString(data, 'id', 160)
+        && data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.type in ['register', 'login']
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
     }
 
     // -----------------------------------------------------------
@@ -884,6 +929,34 @@ service cloud.firestore {
       allow update: if isAdmin()
         && isValidReport(request.resource.data)
         && areImmutableFieldsUnchanged(['id', 'targetType', 'targetId', 'reporterId', 'reason', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /visitLogs/{visitId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidVisitLog(request.resource.data)
+        && visitId == request.resource.data.date + '_' + request.resource.data.sessionId
+        && (!('id' in request.resource.data) || request.resource.data.id == visitId);
+      allow update: if isAdmin()
+        && isValidVisitLog(request.resource.data)
+        && (!('id' in request.resource.data) || request.resource.data.id == visitId);
+      allow delete: if isAdmin();
+    }
+
+    match /authEvents/{eventId} {
+      allow get: if isAdmin()
+        || (isAuthenticated()
+            && eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_' + request.auth.uid + '_(login|register)$')
+            && (resource == null || resource.data.userId == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isAuthenticated()
+        && isValidAuthEvent(request.resource.data)
+        && request.resource.data.userId == request.auth.uid
+        && eventId == request.resource.data.date + '_' + request.auth.uid + '_' + request.resource.data.type
+        && (!('id' in request.resource.data) || request.resource.data.id == eventId);
+      allow update: if isAdmin()
+        && isValidAuthEvent(request.resource.data)
+        && (!('id' in request.resource.data) || request.resource.data.id == eventId);
       allow delete: if isAdmin();
     }
 

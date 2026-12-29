@@ -159,6 +159,24 @@ export interface UserProfile {
   preferredLanguage: Language;
   role: 'visitor' | 'admin';
   createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface VisitLog {
+  id: string;
+  date: string; // YYYY-MM-DD in Asia/Phnom_Penh
+  sessionId: string;
+  path: string;
+  device: 'mobile' | 'desktop';
+  createdAt: string;
+}
+
+export interface AuthEvent {
+  id: string;
+  date: string; // YYYY-MM-DD in Asia/Phnom_Penh
+  userId: string;
+  type: 'register' | 'login';
+  createdAt: string;
 }
 
 export interface Favorite {

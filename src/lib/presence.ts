@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { recordDailyVisit } from '../services/firestoreService';
 
 export interface LivePresenceSnapshot {
   activeCount: number;
@@ -32,6 +33,12 @@ export function useVisitorPresence() {
   useEffect(() => {
     const sid = getSessionId();
     if (!sid) return;
+    const device = getDeviceType();
+
+    // Persist 1 unique public visit per session per Cambodia calendar day
+    if (!location.pathname.startsWith('/admin')) {
+      recordDailyVisit(sid, location.pathname, device).catch(() => {});
+    }
 
     const sendHeartbeat = () => {
       fetch('/api/presence', {
@@ -40,7 +47,7 @@ export function useVisitorPresence() {
         body: JSON.stringify({
           sessionId: sid,
           path: location.pathname,
-          device: getDeviceType(),
+          device,
         }),
         keepalive: true,
       }).catch(() => {});

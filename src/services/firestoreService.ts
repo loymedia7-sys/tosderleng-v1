@@ -29,8 +29,10 @@ import {
   SEED_SERVICES,
   SEED_SUBLOCATIONS,
 } from '../data/battambangSeed';
+import { getCambodiaDateKey } from '../lib/analyticsDates';
 import type {
   Activity,
+  AuthEvent,
   Category,
   ContentReport,
   Destination,
@@ -44,6 +46,7 @@ import type {
   SiteSettings,
   SubLocation,
   UserProfile,
+  VisitLog,
   VisitorPhoto,
 } from '../types';
 
@@ -174,6 +177,8 @@ export async function fetchAllAdminCatalog() {
       photoSnap,
       repSnap,
       userSnap,
+      visitSnap,
+      authEventSnap,
     ] = await Promise.all([
       getDocs(collection(db, 'destinations')),
       getDocs(collection(db, 'activities')),
@@ -186,6 +191,8 @@ export async function fetchAllAdminCatalog() {
       getDocs(collection(db, 'visitorPhotos')),
       getDocs(collection(db, 'reports')),
       getDocs(collection(db, 'users')),
+      getDocs(collection(db, 'visitLogs')).catch(() => null),
+      getDocs(collection(db, 'authEvents')).catch(() => null),
     ]);
 
     return {
@@ -202,6 +209,12 @@ export async function fetchAllAdminCatalog() {
       visitorPhotos: photoSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as VisitorPhoto),
       reports: repSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as ContentReport),
       users: userSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as UserProfile),
+      visitLogs: visitSnap
+        ? visitSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as VisitLog)
+        : [],
+      authEvents: authEventSnap
+        ? authEventSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as AuthEvent)
+        : [],
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'admin_catalog');
@@ -311,6 +324,95 @@ export async function seedBattambangDatabase() {
   }
 }
 
+export async function recordDailyVisit(
+  sessionId: string,
+  path: string,
+  device: 'mobile' | 'desktop'
+): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const cleanSid = sessionId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  if (cleanSid.length < 4) return;
+  const date = getCambodiaDateKey();
+  if (!date) return;
+
+  const storageKey = `tdl_visit_logged_${date}`;
+  try {
+    if (window.sessionStorage.getItem(storageKey) === cleanSid) return;
+  } catch {
+    // ignore storage errors
+  }
+
+  const visitId = `${date}_${cleanSid}`;
+  const cleanPath = path.startsWith('/') ? path.slice(0, 120) : '/';
+  const payload: VisitLog = {
+    id: visitId,
+    date,
+    sessionId: cleanSid,
+    path: cleanPath,
+    device,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    await setDoc(doc(db, 'visitLogs', visitId), payload);
+    try {
+      window.sessionStorage.setItem(storageKey, cleanSid);
+    } catch {
+      // ignore
+    }
+  } catch {
+    // Already recorded for this session+date or offline — never block visitor browsing
+    try {
+      window.sessionStorage.setItem(storageKey, cleanSid);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export async function recordAuthEvent(
+  userId: string,
+  type: 'register' | 'login'
+): Promise<void> {
+  if (!userId) return;
+  const date = getCambodiaDateKey();
+  if (!date) return;
+
+  const storageKey = `tdl_auth_${type}_${userId}_${date}`;
+  if (typeof window !== 'undefined') {
+    try {
+      if (window.localStorage.getItem(storageKey) === '1') return;
+    } catch {
+      // ignore
+    }
+  }
+
+  const eventId = `${date}_${userId}_${type}`;
+  const ref = doc(db, 'authEvents', eventId);
+  try {
+    const existing = await getDoc(ref);
+    if (!existing.exists()) {
+      const payload: AuthEvent = {
+        id: eventId,
+        date,
+        userId,
+        type,
+        createdAt: new Date().toISOString(),
+      };
+      await setDoc(ref, payload);
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(storageKey, '1');
+      } catch {
+        // ignore
+      }
+    }
+  } catch {
+    // Non-blocking analytics — never break user sign-in
+  }
+}
+
 export async function ensureUserProfile(firebaseUser: {
   uid: string;
   displayName: string | null;
@@ -319,6 +421,7 @@ export async function ensureUserProfile(firebaseUser: {
   emailVerified: boolean;
 }): Promise<UserProfile> {
   const ref = doc(db, 'users', firebaseUser.uid);
+  const now = new Date().toISOString();
   try {
     const snap = await getDoc(ref);
     const isBootstrapAdmin =
@@ -327,11 +430,34 @@ export async function ensureUserProfile(firebaseUser: {
 
     if (snap.exists()) {
       const existing = { id: snap.id, ...snap.data() } as UserProfile;
-      if (isBootstrapAdmin && existing.role !== 'admin') {
-        await updateDoc(ref, { role: 'admin' });
-        return { ...existing, role: 'admin' };
+      const loginStampKey = `tdl_last_login_${firebaseUser.uid}_${getCambodiaDateKey()}`;
+      let needsLoginStamp = true;
+      if (typeof window !== 'undefined') {
+        try {
+          needsLoginStamp = window.sessionStorage.getItem(loginStampKey) !== '1';
+        } catch {
+          needsLoginStamp = true;
+        }
       }
-      return existing;
+
+      if (isBootstrapAdmin && existing.role !== 'admin') {
+        await updateDoc(ref, { role: 'admin', lastLoginAt: now });
+        recordAuthEvent(firebaseUser.uid, 'login').catch(() => {});
+        return { ...existing, role: 'admin', lastLoginAt: now };
+      }
+
+      if (needsLoginStamp) {
+        updateDoc(ref, { lastLoginAt: now }).catch(() => {});
+        if (typeof window !== 'undefined') {
+          try {
+            window.sessionStorage.setItem(loginStampKey, '1');
+          } catch {
+            // ignore
+          }
+        }
+      }
+      recordAuthEvent(firebaseUser.uid, 'login').catch(() => {});
+      return { ...existing, lastLoginAt: existing.lastLoginAt || now };
     }
 
     const newProfile: UserProfile = {
@@ -341,9 +467,12 @@ export async function ensureUserProfile(firebaseUser: {
       email: firebaseUser.email || '',
       preferredLanguage: 'km',
       role: isBootstrapAdmin ? 'admin' : 'visitor',
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      lastLoginAt: now,
     };
     await setDoc(ref, newProfile);
+    recordAuthEvent(firebaseUser.uid, 'register').catch(() => {});
+    recordAuthEvent(firebaseUser.uid, 'login').catch(() => {});
     return newProfile;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `users/${firebaseUser.uid}`);
