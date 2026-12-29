@@ -1,18 +1,27 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Compass, Heart, Star } from 'lucide-react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Compass, Heart, Loader2, Star } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { GoogleSignInButton } from '../components/ui/GoogleSignInButton';
 import { t } from '../lib/i18n';
 
 export const LoginPage: React.FC = () => {
-  const { lang, firebaseUser } = useApp();
+  const { lang, firebaseUser, authLoading, isAdmin } = useApp();
   const navigate = useNavigate();
 
+  if (authLoading) {
+    return (
+      <AppShell>
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#054722]" />
+        </div>
+      </AppShell>
+    );
+  }
+
   if (firebaseUser) {
-    navigate('/profile', { replace: true });
-    return null;
+    return <Navigate to={isAdmin ? '/admin' : '/profile'} replace />;
   }
 
   return (
@@ -47,7 +56,7 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div className="mt-6">
-            <GoogleSignInButton onSuccess={() => navigate('/profile')} />
+            <GoogleSignInButton onSuccess={() => navigate(isAdmin ? '/admin' : '/profile')} />
           </div>
         </div>
       </div>

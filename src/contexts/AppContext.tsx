@@ -69,6 +69,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [hasAdminClaim, setHasAdminClaim] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [authPromptError, setAuthPromptError] = useState<string | null>(null);
 
@@ -121,21 +122,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     window.localStorage.setItem('tdl_lang', lang);
   }, [lang]);
 
-  useEffect(() => {
-    let favUnsub: (() => void) | null = null;
-    const authUnsub = onAuthStateChanged(auth, async (u) => {
-      setFirebaseUser(u);
-      favUnsub?.();
-      favUnsub = null;
-
-      if (!u) {
-        setProfile(null);
-        setFavorites([]);
-        setAuthLoading(false);
-        return;
-      }
-
+  const syncSignedInUser = useCallback(
+    async (u: FirebaseUser, forceTokenRefresh = false) => {
+      setAuthLoading(true);
       try {
+        // Check server-issued Firebase Auth custom claims (never client-editable)
+        const tokenResult = await u.getIdTokenResult(forceTokenRefresh);
+        const claimIsAdmin =
+          tokenResult.claims?.admin === true || tokenResult.claims?.role === 'admin';
+        setHasAdminClaim(claimIsAdmin);
+
+        // Fetch or bootstrap Firestore user profile (enforced by Firestore Security Rules)
         const userProf = await ensureUserProfile({
           uid: u.uid,
           displayName: u.displayName,
@@ -143,32 +140,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           photoURL: u.photoURL,
           emailVerified: u.emailVerified,
         });
-        // Auto-import any missing Battambang web places into Firestore for admin customization
-        if (userProf.role === 'admin') {
-          const added = await seedMissingBattambangData();
-          if (added > 0) {
-            await refreshCatalog();
-          }
-        }
+
+        // Set profile immediately so admin access is never blocked by background tasks
         setProfile(userProf);
         if (userProf.preferredLanguage === 'en' || userProf.preferredLanguage === 'km') {
           setLangState(userProf.preferredLanguage);
         }
+
+        // Background non-blocking catalog sync for admins (errors here cannot downgrade admin profile)
+        if (userProf.role === 'admin' || claimIsAdmin) {
+          seedMissingBattambangData()
+            .then((added) => {
+              if (added > 0) refreshCatalog();
+            })
+            .catch((seedErr) => {
+              console.warn('Background catalog sync skipped:', seedErr);
+            });
+        }
       } catch (err) {
         console.error('Failed to sync profile:', err);
+      } finally {
+        setAuthLoading(false);
       }
+    },
+    [refreshCatalog]
+  );
+
+  useEffect(() => {
+    let favUnsub: (() => void) | null = null;
+    const authUnsub = onAuthStateChanged(auth, async (u) => {
+      favUnsub?.();
+      favUnsub = null;
+      setFirebaseUser(u);
+
+      if (!u) {
+        setProfile(null);
+        setHasAdminClaim(false);
+        setFavorites([]);
+        setAuthLoading(false);
+        return;
+      }
+
+      await syncSignedInUser(u, true);
 
       favUnsub = subscribeUserFavorites(u.uid, (items) => {
         setFavorites(items);
       });
-      setAuthLoading(false);
     });
 
     return () => {
       authUnsub();
       favUnsub?.();
     };
-  }, [refreshCatalog]);
+  }, [syncSignedInUser]);
 
   const setLang = useCallback(
     (next: Language) => {
@@ -208,6 +232,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const signOut = useCallback(async () => {
     await signOutUser();
     setProfile(null);
+    setHasAdminClaim(false);
     setFavorites([]);
     showToast(lang === 'km' ? 'បានចាកចេញពីគណនី' : 'Signed out');
   }, [lang, showToast]);
@@ -239,7 +264,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [favorites, lang, showToast, signIn]
   );
 
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = profile?.role === 'admin' || hasAdminClaim;
 
   const value = useMemo<AppContextValue>(
     () => ({

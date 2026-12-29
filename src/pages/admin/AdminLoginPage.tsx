@@ -1,14 +1,25 @@
 import React from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Loader2, ShieldAlert } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { GoogleSignInButton } from '../../components/ui/GoogleSignInButton';
 
 export const AdminLoginPage: React.FC = () => {
-  const { firebaseUser, profile, isAdmin, signOut } = useApp();
+  const { firebaseUser, profile, authLoading, isAdmin, signOut } = useApp();
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#022B13] px-4 text-white">
+        <Loader2 className="h-9 w-9 animate-spin text-[#F5C400]" />
+        <p className="mt-3 text-sm font-semibold text-[#E5F3EA]">
+          Verifying administrator permissions...
+        </p>
+      </div>
+    );
+  }
 
   if (firebaseUser && isAdmin) {
-    return <Navigate to="/admin/dashboard" replace />;
+    return <Navigate to="/admin" replace />;
   }
 
   return (
@@ -21,7 +32,7 @@ export const AdminLoginPage: React.FC = () => {
         />
         <h1 className="mt-4 text-2xl font-extrabold text-[#054722]">TosDerLeng Admin</h1>
         <p className="mt-1 text-xs text-[#6C8073]">
-          Authorized administrators only. Roles are verified securely in Firestore Security Rules.
+          Authorized administrators only. Roles are verified securely by Firebase Auth & Firestore Security Rules.
         </p>
 
         {firebaseUser && !isAdmin ? (
@@ -29,8 +40,9 @@ export const AdminLoginPage: React.FC = () => {
             <ShieldAlert className="mx-auto h-8 w-8 text-rose-600" />
             <p className="font-bold">Access Restricted</p>
             <p>
-              Signed in as <strong>{profile?.email || firebaseUser.email}</strong> (visitor role).
-              Ask an administrator to grant admin permissions in User Management.
+              Signed in as <strong>{profile?.email || firebaseUser.email}</strong> (
+              {profile?.role || 'visitor'} role). Ask an administrator to grant admin permissions in
+              User Management.
             </p>
             <button
               type="button"

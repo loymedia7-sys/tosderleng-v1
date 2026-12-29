@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { verifyFirebaseIdToken } from './_verifyFirebaseToken.js';
 
 interface VercelRequest extends IncomingMessage {
   body?: Record<string, unknown> | string;
@@ -10,14 +11,19 @@ interface VercelResponse extends ServerResponse {
   json: (data: unknown) => void;
 }
 
-const ALLOWED_FOLDERS = new Set([
+const VISITOR_FOLDERS = new Set([
+  'tosderleng/reviews',
+  'tosderleng/visitor-photos',
+]);
+
+const ADMIN_FOLDERS = new Set([
   'tosderleng/destinations',
   'tosderleng/activities',
   'tosderleng/sublocations',
   'tosderleng/services',
+  'tosderleng/site',
   'tosderleng/reviews',
   'tosderleng/visitor-photos',
-  'tosderleng/site',
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -35,10 +41,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  // Require a Firebase ID token header from signed-in users
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ') || authHeader.length < 40) {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
     res.status(401).json({ error: 'Authentication required to upload images' });
+    return;
+  }
+
+  let verified;
+  try {
+    verified = await verifyFirebaseIdToken(authHeader.slice('Bearer '.length).trim());
+  } catch (err) {
+    res.status(401).json({ error: err instanceof Error ? err.message : 'Invalid token' });
     return;
   }
 
@@ -53,18 +66,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     body = req.body;
   }
 
-  const rawFolder = typeof body.folder === 'string' ? body.folder : 'tosderleng/destinations';
-  const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'tosderleng/destinations';
-  const timestamp = Math.floor(Date.now() / 1000);
+  const rawFolder = typeof body.folder === 'string' ? body.folder : 'tosderleng/visitor-photos';
+  const allowedSet = verified.isAdmin ? ADMIN_FOLDERS : VISITOR_FOLDERS;
+  if (!allowedSet.has(rawFolder)) {
+    res.status(403).json({ error: 'Admin permission required to upload to this folder' });
+    return;
+  }
 
-  const paramsToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const paramsToSign = `folder=${rawFolder}&timestamp=${timestamp}${apiSecret}`;
   const signature = crypto.createHash('sha1').update(paramsToSign).digest('hex');
 
   res.status(200).json({
     cloudName,
     apiKey,
     timestamp,
-    folder,
+    folder: rawFolder,
     signature,
   });
 }
