@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "online-fuze-s01dl",
+    "production": "online-fuze-s01dl"
+  }
+}

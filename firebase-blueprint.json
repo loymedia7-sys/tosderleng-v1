@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "Destination": {
+      "title": "Destination",
+      "description": "Main Battambang tourist attraction with bilingual metadata, coordinates, gallery, visitor info, and aggregated ratings.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "object", "description": "Localized name { km, en }" },
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "categoryId": { "type": "string", "maxLength": 80 },
+        "districtId": { "type": "string", "maxLength": 80 },
+        "description": { "type": "object", "description": "Localized description { km, en }" },
+        "highlights": { "type": "array", "description": "Key highlights in km and en" },
+        "altNames": { "type": "array", "description": "Alternative search spellings" },
+        "coverImage": { "type": "string", "maxLength": 1000 },
+        "gallery": { "type": "array", "description": "Gallery image items { url, caption, attribution, order }" },
+        "location": { "type": "object", "description": "{ latitude, longitude, address }" },
+        "visitorInfo": { "type": "object", "description": "Opening hours, fees, estimatedVisitMinutes, facilities, tips" },
+        "rating": { "type": "object", "description": "Server/admin aggregated { average, count }" },
+        "viewCount": { "type": "number" },
+        "isFree": { "type": "boolean" },
+        "hiddenGem": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "seo": { "type": "object", "description": "SEO title and meta description" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "slug", "categoryId", "districtId", "description", "coverImage", "location", "status"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Experience or thing to do at a Battambang destination.",
+      "type": "object",
+      "properties": {
+        "destinationId": { "type": "string", "maxLength": 120 },
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "object" },
+        "description": { "type": "object" },
+        "coverImage": { "type": "string", "maxLength": 1000 },
+        "category": { "type": "string", "maxLength": 80 },
+        "location": { "type": "object" },
+        "durationMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published"] }
+      },
+      "required": ["destinationId", "slug", "name", "description", "category", "status"]
+    },
+    "SubLocation": {
+      "title": "SubLocation",
+      "description": "Individual point of interest inside a larger Battambang destination.",
+      "type": "object",
+      "properties": {
+        "destinationId": { "type": "string", "maxLength": 120 },
+        "name": { "type": "object" },
+        "description": { "type": "object" },
+        "images": { "type": "array" },
+        "location": { "type": "object" },
+        "distanceMeters": { "type": "number" },
+        "categoryId": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["draft", "published"] }
+      },
+      "required": ["destinationId", "name", "description", "location", "categoryId", "status"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Tourism destination or activity category.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "object" },
+        "icon": { "type": "string", "maxLength": 60 },
+        "color": { "type": "string", "maxLength": 30 },
+        "order": { "type": "number" }
+      },
+      "required": ["slug", "name", "icon", "color"]
+    },
+    "District": {
+      "title": "District",
+      "description": "Administrative district of Battambang Province.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "object" },
+        "description": { "type": "object" },
+        "coverImage": { "type": "string", "maxLength": 1000 },
+        "center": { "type": "object" }
+      },
+      "required": ["slug", "name"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Food, restaurant, accommodation, parking, or visitor facility.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["food", "stay", "facility"] },
+        "name": { "type": "object" },
+        "description": { "type": "object" },
+        "coverImage": { "type": "string", "maxLength": 1000 },
+        "address": { "type": "string", "maxLength": 300 },
+        "districtId": { "type": "string", "maxLength": 80 },
+        "destinationId": { "type": "string", "maxLength": 120 },
+        "location": { "type": "object" },
+        "openingHours": { "type": "string", "maxLength": 160 },
+        "contact": { "type": "string", "maxLength": 160 },
+        "priceRange": { "type": "string", "maxLength": 40 },
+        "rating": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published"] }
+      },
+      "required": ["type", "name", "description", "location", "status"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Visitor star rating, optional category ratings, comment, and photos.",
+      "type": "object",
+      "properties": {
+        "destinationId": { "type": "string", "maxLength": 120 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userPhoto": { "type": "string", "maxLength": 1000 },
+        "rating": { "type": "number" },
+        "categories": { "type": "object" },
+        "comment": { "type": "string", "maxLength": 2000 },
+        "visitWith": { "type": "string", "maxLength": 40 },
+        "photos": { "type": "array" },
+        "helpfulCount": { "type": "number" },
+        "helpfulBy": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["destinationId", "userId", "rating", "comment", "status"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Registered visitor or administrator profile.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "email": { "type": "string", "maxLength": 200 },
+        "preferredLanguage": { "type": "string", "enum": ["km", "en"] },
+        "role": { "type": "string", "enum": ["visitor", "admin"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["displayName", "email", "preferredLanguage", "role"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "Saved destination bookmark owned by a visitor.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "destinationId": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "destinationId"]
+    },
+    "Itinerary": {
+      "title": "Itinerary",
+      "description": "Curated or visitor-created multi-stop Battambang travel plan.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "object" },
+        "description": { "type": "object" },
+        "coverImage": { "type": "string", "maxLength": 1000 },
+        "travelDate": { "type": "string", "maxLength": 40 },
+        "stops": { "type": "array" },
+        "estimatedDistanceKm": { "type": "number" },
+        "estimatedDurationHours": { "type": "number" },
+        "isCurated": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["slug", "ownerId", "title", "stops", "isPublic"]
+    },
+    "VisitorPhoto": {
+      "title": "VisitorPhoto",
+      "description": "Community-submitted destination photo awaiting or passing moderation.",
+      "type": "object",
+      "properties": {
+        "destinationId": { "type": "string", "maxLength": 120 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "url": { "type": "string", "maxLength": 1000 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["destinationId", "userId", "url", "status"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Moderation report for an inappropriate review or visitor photo.",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["review", "visitorPhoto"] },
+        "targetId": { "type": "string", "maxLength": 260 },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["targetType", "targetId", "reporterId", "reason", "status"]
+    },
+    "Analytics": {
+      "title": "Analytics",
+      "description": "Aggregated platform and destination metrics managed by administrators.",
+      "type": "object",
+      "properties": {
+        "totalViews": { "type": "number" },
+        "destinationViews": { "type": "object" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["totalViews"]
+    }
+  },
+  "firestore": {
+    "/destinations/{destinationId}": {
+      "schema": "Destination",
+      "description": "Main Battambang tourist destinations"
+    },
+    "/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Experiences and things to do"
+    },
+    "/subLocations/{subLocationId}": {
+      "schema": "SubLocation",
+      "description": "Individual attractions inside larger destinations"
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Destination and activity categories"
+    },
+    "/districts/{districtId}": {
+      "schema": "District",
+      "description": "Battambang Province districts"
+    },
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Local food, restaurants, accommodations, and visitor facilities"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Visitor star ratings and moderated reviews"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles, preferred language, and roles"
+    },
+    "/favorites/{favoriteId}": {
+      "schema": "Favorite",
+      "description": "User saved destination bookmarks"
+    },
+    "/itineraries/{itineraryId}": {
+      "schema": "Itinerary",
+      "description": "Curated and user-created travel plans"
+    },
+    "/visitorPhotos/{photoId}": {
+      "schema": "VisitorPhoto",
+      "description": "Community-submitted photos with moderation state"
+    },
+    "/reports/{reportId}": {
+      "schema": "Report",
+      "description": "Reported reviews and content moderation queue"
+    },
+    "/analytics/{docId}": {
+      "schema": "Analytics",
+      "description": "Aggregated platform statistics"
+    }
+  }
+}

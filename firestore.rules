@@ -1,0 +1,856 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — តោះដើរលេង (TosDerLeng) Battambang Tourism
+// ===============================================================
+//
+// Collection: destinations/{destinationId}
+//   - id: string (optional, 1..120)
+//   - name: map { km: string (<=200), en: string (<=200) } (required, at least one non-empty)
+//   - slug: string (required, 1..120, ^[a-z0-9-]+$)
+//   - categoryId: string (required, 1..80)
+//   - districtId: string (required, 1..80)
+//   - description: map { km: string (<=5000), en: string (<=5000) } (required)
+//   - highlights: list (optional, <=30)
+//   - altNames: list (optional, <=30)
+//   - coverImage: string (required, empty or http(s) URL <=1000)
+//   - gallery: list (optional, <=50)
+//   - location: map { latitude: number (-90..90), longitude: number (-180..180), address?: string (<=300) } (required)
+//   - visitorInfo: map { openingHours, entranceFee, estimatedVisitMinutes, facilities, tips? } (optional)
+//   - rating: map { average: number (0..5), count: number (>=0) } (optional, admin-managed)
+//   - viewCount: number (optional, >=0)
+//   - isFree, hiddenGem, featured: bool (optional)
+//   - status: string (required, 'draft' | 'published')
+//   - seo: map { titleKm?, titleEn?, descriptionKm?, descriptionEn? } (optional, each <=500)
+//   - createdAt, updatedAt: string (optional, <=40)
+//
+// Collection: activities/{activityId}
+//   - id: string (optional, 1..120)
+//   - destinationId: string (required, 1..120)
+//   - slug: string (required, 1..120, ^[a-z0-9-]+$)
+//   - name: map { km, en } (required, <=200)
+//   - description: map { km, en } (required, <=3000)
+//   - coverImage: string (optional, empty or http(s) URL <=1000)
+//   - category: string (required, 1..80)
+//   - location: map GeoCoordinates (optional)
+//   - durationMinutes: number (optional, 0..10080)
+//   - status: string (required, 'draft' | 'published')
+//
+// Collection: subLocations/{subLocationId}
+//   - id: string (optional, 1..120)
+//   - destinationId: string (required, 1..120)
+//   - name: map { km, en } (required, <=200)
+//   - description: map { km, en } (required, <=3000)
+//   - images: list (optional, <=20)
+//   - location: map GeoCoordinates (required)
+//   - distanceMeters: number (optional, 0..500000)
+//   - categoryId: string (required, 1..80)
+//   - status: string (required, 'draft' | 'published')
+//
+// Collection: categories/{categoryId}
+//   - id: string (optional, 1..80)
+//   - slug: string (required, 1..80, ^[a-z0-9-]+$)
+//   - name: map { km, en } (required, <=120)
+//   - icon: string (required, 1..60)
+//   - color: string (required, 1..30)
+//   - order: number (optional, 0..10000)
+//
+// Collection: districts/{districtId}
+//   - id: string (optional, 1..80)
+//   - slug: string (required, 1..80, ^[a-z0-9-]+$)
+//   - name: map { km, en } (required, <=120)
+//   - description: map { km, en } (optional, <=2000)
+//   - coverImage: string (optional, empty or http(s) URL <=1000)
+//   - center: map GeoCoordinates (optional)
+//
+// Collection: services/{serviceId}
+//   - id: string (optional, 1..120)
+//   - type: string (required, 'food' | 'stay' | 'facility')
+//   - name: map { km, en } (required, <=200)
+//   - description: map { km, en } (required, <=3000)
+//   - coverImage: string (optional, empty or http(s) URL <=1000)
+//   - address: string (optional, <=300)
+//   - districtId: string (optional, <=80)
+//   - destinationId: string (optional, <=120)
+//   - location: map GeoCoordinates (required)
+//   - openingHours: string (optional, <=160)
+//   - contact: string (optional, <=160)
+//   - priceRange: string (optional, <=40)
+//   - rating: number (optional, 0..5)
+//   - status: string (required, 'draft' | 'published')
+//
+// Collection: analytics/{docId}
+//   - id: string (optional, 1..120)
+//   - totalViews: number (required, >=0)
+//   - destinationViews: map (optional, <=500 keys)
+//   - updatedAt: string (optional, <=40)
+//
+// Collection: users/{userId} (Contains PII: email)
+//   - id: string (required on create == userId, immutable, 1..128)
+//   - displayName: string (required, 1..120)
+//   - photoURL: string (optional, empty or http(s) URL <=1000)
+//   - email: string (required, valid email <=200, immutable for non-admin)
+//   - preferredLanguage: string (required, 'km' | 'en')
+//   - role: string (required, 'visitor' | 'admin', immutable for non-admin)
+//   - createdAt: string (optional, immutable, <=40)
+//
+// Collection: favorites/{favoriteId} (ID: {userId}_{destinationId})
+//   - id: string (optional, == favoriteId, 1..260)
+//   - userId: string (required, == request.auth.uid, 1..128)
+//   - destinationId: string (required, 1..120)
+//   - createdAt: string (optional, <=40)
+//
+// Collection: reviews/{reviewId} (ID: {destinationId}_{userId})
+//   - id: string (optional, == reviewId, immutable, 1..260)
+//   - destinationId: string (required, immutable, 1..120)
+//   - userId: string (required, immutable, 1..128)
+//   - userName: string (optional, 1..120)
+//   - userPhoto: string (optional, empty or http(s) URL <=1000)
+//   - rating: int (required, 1..5)
+//   - categories: map { cleanliness, accessibility, facilities, valueForMoney } (optional, each int 1..5)
+//   - comment: string (required, 1..2000)
+//   - visitWith: string (optional, 'solo' | 'couple' | 'family' | 'friends' | 'group')
+//   - photos: list (optional, <=10 valid http(s) URLs <=1000)
+//   - helpfulCount: int (optional, 0..5000, == 0 on create)
+//   - helpfulBy: list (optional, unique UIDs <=5000, empty on create)
+//   - status: string (required, 'pending' | 'approved' | 'rejected', 'pending' on create/author edit)
+//   - createdAt: string (optional, immutable, <=40)
+//   - updatedAt: string (optional, <=40)
+//
+// Collection: itineraries/{itineraryId}
+//   - id: string (optional, == itineraryId, 1..120)
+//   - slug: string (required, 1..120, ^[a-z0-9-]+$)
+//   - ownerId: string (required, immutable for non-admin, 1..128)
+//   - title: map { km, en } (required, <=200)
+//   - description: map { km, en } (optional, <=2000)
+//   - coverImage: string (optional, empty or http(s) URL <=1000)
+//   - travelDate: string (optional, <=40)
+//   - stops: list (required, 1..20 validated maps { destinationId, note?, order })
+//   - estimatedDistanceKm: number (optional, 0..10000)
+//   - estimatedDurationHours: number (optional, 0..720)
+//   - isCurated: bool (optional, false on visitor create, immutable for non-admin)
+//   - isPublic: bool (required)
+//   - createdAt: string (optional, immutable for non-admin, <=40)
+//   - updatedAt: string (optional, <=40)
+//
+// Collection: visitorPhotos/{photoId}
+//   - id: string (optional, 1..120)
+//   - destinationId: string (required, immutable, 1..120)
+//   - userId: string (required, immutable, 1..128)
+//   - userName: string (optional, 1..120)
+//   - url: string (required, immutable, http(s) URL <=1000)
+//   - caption: string (optional, <=300)
+//   - status: string (required, 'pending' | 'approved' | 'rejected', 'pending' on create)
+//   - createdAt: string (optional, immutable, <=40)
+//
+// Collection: reports/{reportId}
+//   - id: string (optional, 1..120)
+//   - targetType: string (required, immutable, 'review' | 'visitorPhoto')
+//   - targetId: string (required, immutable, 1..260)
+//   - reporterId: string (required, immutable, 1..128)
+//   - reason: string (required, immutable, 1..500)
+//   - status: string (required, 'open' | 'resolved' | 'dismissed', 'open' on create)
+//   - createdAt: string (optional, immutable, <=40)
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// - destinations, activities, subLocations, services:
+//     get/list: public if status == 'published', or admin
+//     create/update/delete: admin only (validated)
+// - categories, districts:
+//     get/list: public
+//     create/update/delete: admin only (validated)
+// - analytics:
+//     get: public for docId == 'overview', or admin; list: admin only
+//     create/update/delete: admin only (validated)
+// - users:
+//     get: owner(userId) or admin; list: admin only (protects email PII)
+//     create: owner(userId) with role == 'visitor' (or bootstrap admin)
+//     update: owner(userId) (displayName, photoURL, preferredLanguage only; id/email/role/createdAt immutable)
+//             or admin (id/createdAt immutable)
+//     delete: admin only
+// - favorites:
+//     get/list: owner(userId) or admin
+//     create: signed-in user for own userId with deterministic ID {uid}_{destinationId}
+//     update: denied
+//     delete: owner(userId) or admin
+// - reviews:
+//     get/list: public if status == 'approved', author(userId), or admin (plus own missing deterministic doc get)
+//     create: signed-in user for own userId with ID {destinationId}_{uid}, status == 'pending', helpfulCount == 0, helpfulBy == []
+//     update:
+//       (1) admin moderation (id, destinationId, userId, createdAt immutable)
+//       (2) author edit -> resets status == 'pending' (id, destinationId, userId, helpfulCount, helpfulBy, createdAt immutable)
+//       (3) signed-in non-author helpful toggle on approved review (only helpfulBy & helpfulCount with exact .toSet() +/- 1)
+//     delete: author(userId) or admin
+// - itineraries:
+//     get/list: public if isPublic == true, owner(ownerId), or admin
+//     create: signed-in user (ownerId == uid, isCurated == false) or admin
+//     update: owner(ownerId) (ownerId, isCurated, createdAt immutable) or admin
+//     delete: owner(ownerId) or admin
+// - visitorPhotos:
+//     get/list: public if status == 'approved', owner(userId), or admin
+//     create: signed-in user (userId == uid, status == 'pending')
+//     update: admin moderation (destinationId, userId, url, createdAt immutable)
+//     delete: owner(userId) or admin
+// - reports:
+//     get/list/delete: admin only
+//     create: signed-in user (reporterId == uid, status == 'open')
+//     update: admin only (targetType, targetId, reporterId, reason, createdAt immutable)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -----------------------------------------------------------
+    // Core Auth & RBAC Helper Functions
+    // -----------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'loymedia7@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isAuthenticated()
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin');
+    }
+
+    // -----------------------------------------------------------
+    // General Field & Schema Helper Functions
+    // -----------------------------------------------------------
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 200
+        && email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$');
+    }
+
+    function isValidUrl(url, maxLen) {
+      return url is string
+        && url.size() >= 8
+        && url.size() <= maxLen
+        && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isEmptyOrValidUrl(url, maxLen) {
+      return url is string && (url == '' || isValidUrl(url, maxLen));
+    }
+
+    function isValidSlug(slug, maxLen) {
+      return slug is string
+        && slug.size() >= 1
+        && slug.size() <= maxLen
+        && slug.matches('^[a-z0-9-]+$');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNonEmptyString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() >= 1 && data[field].size() <= maxLen);
+    }
+
+    function isValidLocalizedText(obj, maxLen) {
+      return obj is map
+        && obj.keys().hasAll(['km', 'en'])
+        && obj.keys().hasOnly(['km', 'en'])
+        && obj.km is string && obj.km.size() <= maxLen
+        && obj.en is string && obj.en.size() <= maxLen;
+    }
+
+    function isValidRequiredLocalizedText(obj, maxLen) {
+      return isValidLocalizedText(obj, maxLen)
+        && (obj.km.size() > 0 || obj.en.size() > 0);
+    }
+
+    function isValidGeoCoordinates(loc) {
+      return loc is map
+        && loc.keys().hasAll(['latitude', 'longitude'])
+        && loc.keys().hasOnly(['latitude', 'longitude', 'address'])
+        && loc.latitude is number && loc.latitude >= -90 && loc.latitude <= 90
+        && loc.longitude is number && loc.longitude >= -180 && loc.longitude <= 180
+        && isValidOptionalString(loc, 'address', 300);
+    }
+
+    function isValidEntranceFee(fee) {
+      return fee is map
+        && fee.keys().hasAll(['local', 'foreigner'])
+        && fee.keys().hasOnly(['local', 'foreigner'])
+        && fee.local is string && fee.local.size() <= 200
+        && fee.foreigner is string && fee.foreigner.size() <= 200;
+    }
+
+    function isValidVisitorInfo(info) {
+      return info is map
+        && info.keys().hasAll(['openingHours', 'entranceFee', 'estimatedVisitMinutes', 'facilities'])
+        && info.keys().hasOnly(['openingHours', 'entranceFee', 'estimatedVisitMinutes', 'facilities', 'tips'])
+        && isValidLocalizedText(info.openingHours, 200)
+        && isValidEntranceFee(info.entranceFee)
+        && info.estimatedVisitMinutes is number
+        && info.estimatedVisitMinutes >= 0
+        && info.estimatedVisitMinutes <= 10080
+        && info.facilities is list && info.facilities.size() <= 30
+        && (!('tips' in info) || isValidLocalizedText(info.tips, 1000));
+    }
+
+    function isValidRatingSummary(rating) {
+      return rating is map
+        && rating.keys().hasAll(['average', 'count'])
+        && rating.keys().hasOnly(['average', 'count'])
+        && rating.average is number && rating.average >= 0 && rating.average <= 5
+        && rating.count is number && rating.count >= 0;
+    }
+
+    function isValidSeo(seo) {
+      return seo is map
+        && seo.keys().hasOnly(['titleKm', 'titleEn', 'descriptionKm', 'descriptionEn'])
+        && isValidOptionalString(seo, 'titleKm', 200)
+        && isValidOptionalString(seo, 'titleEn', 200)
+        && isValidOptionalString(seo, 'descriptionKm', 500)
+        && isValidOptionalString(seo, 'descriptionEn', 500);
+    }
+
+    function isValidReviewCategories(cats) {
+      return cats is map
+        && cats.keys().hasAll(['cleanliness', 'accessibility', 'facilities', 'valueForMoney'])
+        && cats.keys().hasOnly(['cleanliness', 'accessibility', 'facilities', 'valueForMoney'])
+        && cats.cleanliness is int && cats.cleanliness >= 1 && cats.cleanliness <= 5
+        && cats.accessibility is int && cats.accessibility >= 1 && cats.accessibility <= 5
+        && cats.facilities is int && cats.facilities >= 1 && cats.facilities <= 5
+        && cats.valueForMoney is int && cats.valueForMoney >= 1 && cats.valueForMoney <= 5;
+    }
+
+    function isValidPhotoItemAt(photos, idx) {
+      return photos.size() <= idx || isValidUrl(photos[idx], 1000);
+    }
+
+    function isValidReviewPhotos(photos) {
+      return photos is list
+        && photos.size() <= 10
+        && isValidPhotoItemAt(photos, 0)
+        && isValidPhotoItemAt(photos, 1)
+        && isValidPhotoItemAt(photos, 2)
+        && isValidPhotoItemAt(photos, 3)
+        && isValidPhotoItemAt(photos, 4)
+        && isValidPhotoItemAt(photos, 5)
+        && isValidPhotoItemAt(photos, 6)
+        && isValidPhotoItemAt(photos, 7)
+        && isValidPhotoItemAt(photos, 8)
+        && isValidPhotoItemAt(photos, 9);
+    }
+
+    function isValidItineraryStop(stop) {
+      return stop is map
+        && stop.keys().hasAll(['destinationId', 'order'])
+        && stop.keys().hasOnly(['destinationId', 'note', 'order'])
+        && stop.destinationId is string && stop.destinationId.size() >= 1 && stop.destinationId.size() <= 120
+        && isValidOptionalString(stop, 'note', 300)
+        && stop.order is number && stop.order >= 0 && stop.order <= 100;
+    }
+
+    function isValidItineraryStopAt(stops, idx) {
+      return stops.size() <= idx || isValidItineraryStop(stops[idx]);
+    }
+
+    function isValidItineraryStops(stops) {
+      return stops is list
+        && stops.size() >= 1
+        && stops.size() <= 20
+        && isValidItineraryStopAt(stops, 0)
+        && isValidItineraryStopAt(stops, 1)
+        && isValidItineraryStopAt(stops, 2)
+        && isValidItineraryStopAt(stops, 3)
+        && isValidItineraryStopAt(stops, 4)
+        && isValidItineraryStopAt(stops, 5)
+        && isValidItineraryStopAt(stops, 6)
+        && isValidItineraryStopAt(stops, 7)
+        && isValidItineraryStopAt(stops, 8)
+        && isValidItineraryStopAt(stops, 9)
+        && isValidItineraryStopAt(stops, 10)
+        && isValidItineraryStopAt(stops, 11)
+        && isValidItineraryStopAt(stops, 12)
+        && isValidItineraryStopAt(stops, 13)
+        && isValidItineraryStopAt(stops, 14)
+        && isValidItineraryStopAt(stops, 15)
+        && isValidItineraryStopAt(stops, 16)
+        && isValidItineraryStopAt(stops, 17)
+        && isValidItineraryStopAt(stops, 18)
+        && isValidItineraryStopAt(stops, 19);
+    }
+
+    // -----------------------------------------------------------
+    // Domain Validators (Used on BOTH create and update)
+    // -----------------------------------------------------------
+
+    function isValidDestination(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'categoryId', 'districtId',
+          'description', 'coverImage', 'location', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'slug', 'categoryId', 'districtId', 'description',
+          'highlights', 'altNames', 'coverImage', 'gallery', 'location',
+          'visitorInfo', 'rating', 'viewCount', 'isFree', 'hiddenGem',
+          'featured', 'status', 'seo', 'createdAt', 'updatedAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && isValidRequiredLocalizedText(data.name, 200)
+        && isValidSlug(data.slug, 120)
+        && data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 80
+        && data.districtId is string && data.districtId.size() >= 1 && data.districtId.size() <= 80
+        && isValidLocalizedText(data.description, 5000)
+        && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 30))
+        && (!('altNames' in data) || (data.altNames is list && data.altNames.size() <= 30))
+        && isEmptyOrValidUrl(data.coverImage, 1000)
+        && (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 50))
+        && isValidGeoCoordinates(data.location)
+        && (!('visitorInfo' in data) || isValidVisitorInfo(data.visitorInfo))
+        && (!('rating' in data) || isValidRatingSummary(data.rating))
+        && (!('viewCount' in data) || (data.viewCount is number && data.viewCount >= 0))
+        && (!('isFree' in data) || data.isFree is bool)
+        && (!('hiddenGem' in data) || data.hiddenGem is bool)
+        && (!('featured' in data) || data.featured is bool)
+        && data.status in ['draft', 'published']
+        && (!('seo' in data) || isValidSeo(data.seo))
+        && isValidOptionalString(data, 'createdAt', 40)
+        && isValidOptionalString(data, 'updatedAt', 40);
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+          'destinationId', 'slug', 'name', 'description', 'category', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'destinationId', 'slug', 'name', 'description',
+          'coverImage', 'category', 'location', 'durationMinutes', 'status'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 120
+        && isValidSlug(data.slug, 120)
+        && isValidRequiredLocalizedText(data.name, 200)
+        && isValidLocalizedText(data.description, 3000)
+        && (!('coverImage' in data) || isEmptyOrValidUrl(data.coverImage, 1000))
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && (!('location' in data) || isValidGeoCoordinates(data.location))
+        && (!('durationMinutes' in data) || (data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 10080))
+        && data.status in ['draft', 'published'];
+    }
+
+    function isValidSubLocation(data) {
+      return data.keys().hasAll([
+          'destinationId', 'name', 'description', 'location', 'categoryId', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'destinationId', 'name', 'description', 'images',
+          'location', 'distanceMeters', 'categoryId', 'status'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 120
+        && isValidRequiredLocalizedText(data.name, 200)
+        && isValidLocalizedText(data.description, 3000)
+        && (!('images' in data) || (data.images is list && data.images.size() <= 20))
+        && isValidGeoCoordinates(data.location)
+        && (!('distanceMeters' in data) || (data.distanceMeters is number && data.distanceMeters >= 0 && data.distanceMeters <= 500000))
+        && data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 80
+        && data.status in ['draft', 'published'];
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['slug', 'name', 'icon', 'color'])
+        && data.keys().hasOnly(['id', 'slug', 'name', 'icon', 'color', 'order'])
+        && isValidOptionalNonEmptyString(data, 'id', 80)
+        && isValidSlug(data.slug, 80)
+        && isValidRequiredLocalizedText(data.name, 120)
+        && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 60
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 30
+        && (!('order' in data) || (data.order is number && data.order >= 0 && data.order <= 10000));
+    }
+
+    function isValidDistrict(data) {
+      return data.keys().hasAll(['slug', 'name'])
+        && data.keys().hasOnly(['id', 'slug', 'name', 'description', 'coverImage', 'center'])
+        && isValidOptionalNonEmptyString(data, 'id', 80)
+        && isValidSlug(data.slug, 80)
+        && isValidRequiredLocalizedText(data.name, 120)
+        && (!('description' in data) || isValidLocalizedText(data.description, 2000))
+        && (!('coverImage' in data) || isEmptyOrValidUrl(data.coverImage, 1000))
+        && (!('center' in data) || isValidGeoCoordinates(data.center));
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['type', 'name', 'description', 'location', 'status'])
+        && data.keys().hasOnly([
+          'id', 'type', 'name', 'description', 'coverImage', 'address',
+          'districtId', 'destinationId', 'location', 'openingHours',
+          'contact', 'priceRange', 'rating', 'status'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && data.type in ['food', 'stay', 'facility']
+        && isValidRequiredLocalizedText(data.name, 200)
+        && isValidLocalizedText(data.description, 3000)
+        && (!('coverImage' in data) || isEmptyOrValidUrl(data.coverImage, 1000))
+        && isValidOptionalString(data, 'address', 300)
+        && isValidOptionalString(data, 'districtId', 80)
+        && isValidOptionalString(data, 'destinationId', 120)
+        && isValidGeoCoordinates(data.location)
+        && isValidOptionalString(data, 'openingHours', 160)
+        && isValidOptionalString(data, 'contact', 160)
+        && isValidOptionalString(data, 'priceRange', 40)
+        && (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && data.status in ['draft', 'published'];
+    }
+
+    function isValidAnalytics(data) {
+      return data.keys().hasAll(['totalViews'])
+        && data.keys().hasOnly(['id', 'totalViews', 'destinationViews', 'updatedAt'])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && data.totalViews is number && data.totalViews >= 0
+        && (!('destinationViews' in data) || (data.destinationViews is map && data.destinationViews.keys().size() <= 500))
+        && isValidOptionalString(data, 'updatedAt', 40);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['displayName', 'email', 'preferredLanguage', 'role'])
+        && data.keys().hasOnly([
+          'id', 'displayName', 'photoURL', 'email',
+          'preferredLanguage', 'role', 'createdAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 128)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || isEmptyOrValidUrl(data.photoURL, 1000))
+        && isValidEmail(data.email)
+        && data.preferredLanguage in ['km', 'en']
+        && data.role in ['visitor', 'admin']
+        && isValidOptionalString(data, 'createdAt', 40);
+    }
+
+    function isValidFavorite(data) {
+      return data.keys().hasAll(['userId', 'destinationId'])
+        && data.keys().hasOnly(['id', 'userId', 'destinationId', 'createdAt'])
+        && isValidOptionalNonEmptyString(data, 'id', 260)
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 120
+        && isValidOptionalString(data, 'createdAt', 40);
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['destinationId', 'userId', 'rating', 'comment', 'status'])
+        && data.keys().hasOnly([
+          'id', 'destinationId', 'userId', 'userName', 'userPhoto', 'rating',
+          'categories', 'comment', 'visitWith', 'photos',
+          'helpfulCount', 'helpfulBy', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 260)
+        && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 120
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && isValidOptionalNonEmptyString(data, 'userName', 120)
+        && (!('userPhoto' in data) || isEmptyOrValidUrl(data.userPhoto, 1000))
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && (!('categories' in data) || isValidReviewCategories(data.categories))
+        && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 2000
+        && (!('visitWith' in data) || data.visitWith in ['solo', 'couple', 'family', 'friends', 'group'])
+        && (!('photos' in data) || isValidReviewPhotos(data.photos))
+        && (!('helpfulCount' in data) || (data.helpfulCount is int && data.helpfulCount >= 0 && data.helpfulCount <= 5000))
+        && (!('helpfulBy' in data) || (data.helpfulBy is list && data.helpfulBy.size() <= 5000 && data.helpfulBy.size() == data.helpfulBy.toSet().size()))
+        && data.status in ['pending', 'approved', 'rejected']
+        && isValidOptionalString(data, 'createdAt', 40)
+        && isValidOptionalString(data, 'updatedAt', 40);
+    }
+
+    function isValidHelpfulVoteUpdate() {
+      let prevBy = resource.data.get('helpfulBy', []);
+      let prevCount = resource.data.get('helpfulCount', 0);
+      let nextBy = request.resource.data.get('helpfulBy', null);
+      let nextCount = request.resource.data.get('helpfulCount', null);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpfulBy', 'helpfulCount'])
+        && nextBy is list
+        && nextBy.size() <= 5000
+        && nextBy.size() == nextBy.toSet().size()
+        && nextCount is int
+        && nextCount >= 0
+        && (
+          (
+            !(request.auth.uid in prevBy)
+            && nextBy.size() == prevBy.size() + 1
+            && nextBy.toSet() == prevBy.toSet().union([request.auth.uid].toSet())
+            && nextCount == prevCount + 1
+          )
+          || (
+            (request.auth.uid in prevBy)
+            && nextBy.size() == prevBy.size() - 1
+            && nextBy.toSet() == prevBy.toSet().difference([request.auth.uid].toSet())
+            && nextCount == prevCount - 1
+          )
+        );
+    }
+
+    function isValidItinerary(data) {
+      return data.keys().hasAll(['slug', 'ownerId', 'title', 'stops', 'isPublic'])
+        && data.keys().hasOnly([
+          'id', 'slug', 'ownerId', 'title', 'description', 'coverImage',
+          'travelDate', 'stops', 'estimatedDistanceKm', 'estimatedDurationHours',
+          'isCurated', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && isValidSlug(data.slug, 120)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidRequiredLocalizedText(data.title, 200)
+        && (!('description' in data) || isValidLocalizedText(data.description, 2000))
+        && (!('coverImage' in data) || isEmptyOrValidUrl(data.coverImage, 1000))
+        && isValidOptionalString(data, 'travelDate', 40)
+        && isValidItineraryStops(data.stops)
+        && (!('estimatedDistanceKm' in data) || (data.estimatedDistanceKm is number && data.estimatedDistanceKm >= 0 && data.estimatedDistanceKm <= 10000))
+        && (!('estimatedDurationHours' in data) || (data.estimatedDurationHours is number && data.estimatedDurationHours >= 0 && data.estimatedDurationHours <= 720))
+        && (!('isCurated' in data) || data.isCurated is bool)
+        && data.isPublic is bool
+        && isValidOptionalString(data, 'createdAt', 40)
+        && isValidOptionalString(data, 'updatedAt', 40);
+    }
+
+    function isValidVisitorPhoto(data) {
+      return data.keys().hasAll(['destinationId', 'userId', 'url', 'status'])
+        && data.keys().hasOnly([
+          'id', 'destinationId', 'userId', 'userName',
+          'url', 'caption', 'status', 'createdAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 120
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && isValidOptionalNonEmptyString(data, 'userName', 120)
+        && isValidUrl(data.url, 1000)
+        && isValidOptionalString(data, 'caption', 300)
+        && data.status in ['pending', 'approved', 'rejected']
+        && isValidOptionalString(data, 'createdAt', 40);
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['targetType', 'targetId', 'reporterId', 'reason', 'status'])
+        && data.keys().hasOnly([
+          'id', 'targetType', 'targetId', 'reporterId',
+          'reason', 'status', 'createdAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && data.targetType in ['review', 'visitorPhoto']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 260
+        && data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500
+        && data.status in ['open', 'resolved', 'dismissed']
+        && isValidOptionalString(data, 'createdAt', 40);
+    }
+
+    // -----------------------------------------------------------
+    // Public Tourism Catalog Collections (Admin-Managed Writes)
+    // -----------------------------------------------------------
+
+    match /destinations/{destinationId} {
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidDestination(request.resource.data);
+      allow update: if isAdmin() && isValidDestination(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /activities/{activityId} {
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidActivity(request.resource.data);
+      allow update: if isAdmin() && isValidActivity(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /subLocations/{subLocationId} {
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidSubLocation(request.resource.data);
+      allow update: if isAdmin() && isValidSubLocation(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidCategory(request.resource.data);
+      allow update: if isAdmin() && isValidCategory(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /districts/{districtId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidDistrict(request.resource.data);
+      allow update: if isAdmin() && isValidDistrict(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidService(request.resource.data);
+      allow update: if isAdmin() && isValidService(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /analytics/{docId} {
+      allow get: if docId == 'overview' || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidAnalytics(request.resource.data);
+      allow update: if isAdmin() && isValidAnalytics(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // -----------------------------------------------------------
+    // Visitor & Community Collections
+    // -----------------------------------------------------------
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && request.auth.token.get('email_verified', false) == true
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && 'id' in request.resource.data
+        && request.resource.data.id == userId
+        && (request.resource.data.role == 'visitor' || isBootstrapAdmin());
+      allow update: if (isOwner(userId)
+          && isValidUser(request.resource.data)
+          && areImmutableFieldsUnchanged(['id', 'email', 'role', 'createdAt']))
+        || (isAdmin()
+          && isValidUser(request.resource.data)
+          && areImmutableFieldsUnchanged(['id', 'createdAt']));
+      allow delete: if isAdmin();
+    }
+
+    match /favorites/{favoriteId} {
+      allow get: if isAdmin()
+        || (isAuthenticated() && resource != null && resource.data.userId == request.auth.uid)
+        || (isAuthenticated() && resource == null && favoriteId.matches('^' + request.auth.uid + '_.+$'));
+      allow list: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated()
+        && isValidFavorite(request.resource.data)
+        && request.resource.data.userId == request.auth.uid
+        && favoriteId == request.auth.uid + '_' + request.resource.data.destinationId
+        && (!('id' in request.resource.data) || request.resource.data.id == favoriteId);
+      allow update: if false;
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isAdmin()
+        || (resource != null && resource.data.status == 'approved')
+        || (isAuthenticated() && resource != null && resource.data.userId == request.auth.uid)
+        || (isAuthenticated() && resource == null && reviewId.matches('^.+_' + request.auth.uid + '$'));
+      allow list: if resource.data.status == 'approved'
+        || (isAuthenticated() && resource.data.userId == request.auth.uid)
+        || isAdmin();
+      allow create: if isAuthenticated()
+        && isValidReview(request.resource.data)
+        && request.resource.data.userId == request.auth.uid
+        && reviewId == request.resource.data.destinationId + '_' + request.auth.uid
+        && (!('id' in request.resource.data) || request.resource.data.id == reviewId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('helpfulCount', -1) == 0
+        && request.resource.data.get('helpfulBy', null) is list
+        && request.resource.data.get('helpfulBy', []).size() == 0;
+      allow update: if (isAdmin()
+          && isValidReview(request.resource.data)
+          && areImmutableFieldsUnchanged(['id', 'destinationId', 'userId', 'createdAt']))
+        || (isAuthenticated()
+          && resource.data.userId == request.auth.uid
+          && isValidReview(request.resource.data)
+          && request.resource.data.status == 'pending'
+          && areImmutableFieldsUnchanged(['id', 'destinationId', 'userId', 'helpfulCount', 'helpfulBy', 'createdAt']))
+        || (isAuthenticated()
+          && resource.data.status == 'approved'
+          && request.auth.uid != resource.data.userId
+          && isValidReview(request.resource.data)
+          && isValidHelpfulVoteUpdate());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /itineraries/{itineraryId} {
+      allow get: if isAdmin()
+        || (resource != null && resource.data.isPublic == true)
+        || (isAuthenticated() && resource != null && resource.data.ownerId == request.auth.uid);
+      allow list: if resource.data.isPublic == true
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+        || isAdmin();
+      allow create: if (isAuthenticated()
+          && isValidItinerary(request.resource.data)
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.get('isCurated', false) == false
+          && (!('id' in request.resource.data) || request.resource.data.id == itineraryId))
+        || (isAdmin()
+          && isValidItinerary(request.resource.data)
+          && (!('id' in request.resource.data) || request.resource.data.id == itineraryId));
+      allow update: if (isAuthenticated()
+          && resource.data.ownerId == request.auth.uid
+          && isValidItinerary(request.resource.data)
+          && areImmutableFieldsUnchanged(['ownerId', 'isCurated', 'createdAt'])
+          && ((!('id' in request.resource.data) && !('id' in resource.data))
+              || (request.resource.data.get('id', '') == itineraryId
+                  && (!('id' in resource.data) || resource.data.id == itineraryId))))
+        || (isAdmin()
+          && isValidItinerary(request.resource.data)
+          && (!('id' in request.resource.data) || request.resource.data.id == itineraryId));
+      allow delete: if (isAuthenticated() && resource.data.ownerId == request.auth.uid) || isAdmin();
+    }
+
+    match /visitorPhotos/{photoId} {
+      allow get: if isAdmin()
+        || (resource != null && resource.data.status == 'approved')
+        || (isAuthenticated() && resource != null && resource.data.userId == request.auth.uid);
+      allow list: if resource.data.status == 'approved'
+        || (isAuthenticated() && resource.data.userId == request.auth.uid)
+        || isAdmin();
+      allow create: if isAuthenticated()
+        && isValidVisitorPhoto(request.resource.data)
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin()
+        && isValidVisitorPhoto(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'destinationId', 'userId', 'url', 'createdAt']);
+      allow delete: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create: if isAuthenticated()
+        && isValidReport(request.resource.data)
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.status == 'open';
+      allow update: if isAdmin()
+        && isValidReport(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'targetType', 'targetId', 'reporterId', 'reason', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // -----------------------------------------------------------
+    // Default Deny Catch-All
+    // -----------------------------------------------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

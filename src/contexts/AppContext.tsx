@@ -1,0 +1,310 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { auth, signInWithGooglePopup, signOutUser } from '../lib/firebase';
+import {
+  ensureUserProfile,
+  fetchPublicCatalog,
+  seedBattambangDatabase,
+  subscribeUserFavorites,
+  toggleFavoriteInDb,
+  updateUserLanguage,
+} from '../services/firestoreService';
+import type {
+  Activity,
+  Category,
+  Destination,
+  District,
+  Favorite,
+  Itinerary,
+  Language,
+  PlatformAnalytics,
+  ServiceItem,
+  SubLocation,
+  UserProfile,
+  VisitorPhoto,
+} from '../types';
+import { SEED_ANALYTICS } from '../data/battambangSeed';
+
+interface AppContextValue {
+  lang: Language;
+  setLang: (lang: Language) => void;
+  toggleLang: () => void;
+  firebaseUser: FirebaseUser | null;
+  profile: UserProfile | null;
+  authLoading: boolean;
+  isAdmin: boolean;
+  signIn: () => Promise<FirebaseUser | null>;
+  signOut: () => Promise<void>;
+  catalogLoading: boolean;
+  isSeeded: boolean;
+  destinations: Destination[];
+  activities: Activity[];
+  subLocations: SubLocation[];
+  categories: Category[];
+  districts: District[];
+  services: ServiceItem[];
+  itineraries: Itinerary[];
+  visitorPhotos: VisitorPhoto[];
+  analytics: PlatformAnalytics;
+  refreshCatalog: () => Promise<void>;
+  favorites: Favorite[];
+  isFavorited: (destinationId: string) => boolean;
+  toggleFavorite: (destinationId: string) => Promise<void>;
+  toast: string | null;
+  showToast: (msg: string) => void;
+  authPromptError: string | null;
+  clearAuthPromptError: () => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [lang, setLangState] = useState<Language>(() => {
+    const stored = typeof window !== 'undefined' ? window.localStorage.getItem('tdl_lang') : null;
+    return stored === 'en' ? 'en' : 'km';
+  });
+
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authPromptError, setAuthPromptError] = useState<string | null>(null);
+
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [isSeeded, setIsSeeded] = useState(false);
+  const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [subLocations, setSubLocations] = useState<SubLocation[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [itineraries, setItineraries] = useState<Itinerary[]>([]);
+  const [visitorPhotos, setVisitorPhotos] = useState<VisitorPhoto[]>([]);
+  const [analytics, setAnalytics] = useState<PlatformAnalytics>(SEED_ANALYTICS);
+
+  const [favorites, setFavorites] = useState<Favorite[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  }, []);
+
+  const refreshCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    const data = await fetchPublicCatalog();
+    setIsSeeded(data.isSeeded);
+    setDestinations(data.destinations);
+    setActivities(data.activities);
+    setSubLocations(data.subLocations);
+    setCategories(data.categories);
+    setDistricts(data.districts);
+    setServices(data.services);
+    setItineraries(data.itineraries);
+    setVisitorPhotos(data.visitorPhotos);
+    setAnalytics(data.analytics);
+    setCatalogLoading(false);
+  }, []);
+
+  useEffect(() => {
+    refreshCatalog();
+  }, [refreshCatalog]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    window.localStorage.setItem('tdl_lang', lang);
+  }, [lang]);
+
+  useEffect(() => {
+    let favUnsub: (() => void) | null = null;
+    const authUnsub = onAuthStateChanged(auth, async (u) => {
+      setFirebaseUser(u);
+      favUnsub?.();
+      favUnsub = null;
+
+      if (!u) {
+        setProfile(null);
+        setFavorites([]);
+        setAuthLoading(false);
+        return;
+      }
+
+      try {
+        const userProf = await ensureUserProfile({
+          uid: u.uid,
+          displayName: u.displayName,
+          email: u.email,
+          photoURL: u.photoURL,
+          emailVerified: u.emailVerified,
+        });
+        setProfile(userProf);
+        if (userProf.preferredLanguage === 'en' || userProf.preferredLanguage === 'km') {
+          setLangState(userProf.preferredLanguage);
+        }
+
+        // Auto-seed Battambang catalog into Firestore on first admin sign-in if empty
+        if (userProf.role === 'admin') {
+          const check = await fetchPublicCatalog();
+          if (!check.isSeeded) {
+            await seedBattambangDatabase();
+            await refreshCatalog();
+          }
+        }
+      } catch (err) {
+        console.error('Failed to sync profile:', err);
+      }
+
+      favUnsub = subscribeUserFavorites(u.uid, (items) => {
+        setFavorites(items);
+      });
+      setAuthLoading(false);
+    });
+
+    return () => {
+      authUnsub();
+      favUnsub?.();
+    };
+  }, [refreshCatalog]);
+
+  const setLang = useCallback(
+    (next: Language) => {
+      setLangState(next);
+      if (firebaseUser) {
+        updateUserLanguage(firebaseUser.uid, next).catch(() => {});
+      }
+    },
+    [firebaseUser]
+  );
+
+  const toggleLang = useCallback(() => {
+    setLang(lang === 'km' ? 'en' : 'km');
+  }, [lang, setLang]);
+
+  const signIn = useCallback(async () => {
+    setAuthPromptError(null);
+    try {
+      const cred = await signInWithGooglePopup();
+      return cred?.user ?? null;
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/unauthorized-domain'
+      ) {
+        setAuthPromptError(code);
+      } else {
+        setAuthPromptError(err instanceof Error ? err.message : 'Sign-in failed');
+      }
+      return null;
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await signOutUser();
+    setProfile(null);
+    setFavorites([]);
+    showToast(lang === 'km' ? 'បានចាកចេញពីគណនី' : 'Signed out');
+  }, [lang, showToast]);
+
+  const isFavorited = useCallback(
+    (destinationId: string) => favorites.some((f) => f.destinationId === destinationId),
+    [favorites]
+  );
+
+  const toggleFavorite = useCallback(
+    async (destinationId: string) => {
+      let currentUser = auth.currentUser;
+      if (!currentUser) {
+        currentUser = await signIn();
+        if (!currentUser) return;
+      }
+      const already = favorites.some((f) => f.destinationId === destinationId);
+      await toggleFavoriteInDb(currentUser.uid, destinationId, already);
+      showToast(
+        already
+          ? lang === 'km'
+            ? 'បានដកចេញពីបញ្ជីរក្សាទុក'
+            : 'Removed from saved places'
+          : lang === 'km'
+          ? 'បានរក្សាទុកទីកន្លែង!'
+          : 'Saved to your favorites!'
+      );
+    },
+    [favorites, lang, showToast, signIn]
+  );
+
+  const isAdmin = profile?.role === 'admin';
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      lang,
+      setLang,
+      toggleLang,
+      firebaseUser,
+      profile,
+      authLoading,
+      isAdmin,
+      signIn,
+      signOut,
+      catalogLoading,
+      isSeeded,
+      destinations,
+      activities,
+      subLocations,
+      categories,
+      districts,
+      services,
+      itineraries,
+      visitorPhotos,
+      analytics,
+      refreshCatalog,
+      favorites,
+      isFavorited,
+      toggleFavorite,
+      toast,
+      showToast,
+      authPromptError,
+      clearAuthPromptError: () => setAuthPromptError(null),
+    }),
+    [
+      lang,
+      setLang,
+      toggleLang,
+      firebaseUser,
+      profile,
+      authLoading,
+      isAdmin,
+      signIn,
+      signOut,
+      catalogLoading,
+      isSeeded,
+      destinations,
+      activities,
+      subLocations,
+      categories,
+      districts,
+      services,
+      itineraries,
+      visitorPhotos,
+      analytics,
+      refreshCatalog,
+      favorites,
+      isFavorited,
+      toggleFavorite,
+      toast,
+      showToast,
+      authPromptError,
+    ]
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+};
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

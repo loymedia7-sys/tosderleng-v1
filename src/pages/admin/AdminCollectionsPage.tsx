@@ -1,0 +1,681 @@
+import React, { useEffect, useState } from 'react';
+import { Check, Plus, Trash2, X } from 'lucide-react';
+import { AdminLayout } from './AdminLayout';
+import { useApp } from '../../contexts/AppContext';
+import { ImageUploader } from '../../components/ui/ImageUploader';
+import {
+  adminDeleteDoc,
+  adminModerateReview,
+  adminModerateVisitorPhoto,
+  adminSaveDoc,
+  adminUpdateReportStatus,
+  adminUpdateUserRole,
+  fetchAllAdminCatalog,
+  seedBattambangDatabase,
+} from '../../services/firestoreService';
+import { getOptimizedImageUrl } from '../../lib/cloudinary';
+import { BATTAMBANG_CENTER } from '../../lib/geo';
+import type {
+  Activity,
+  Category,
+  ContentReport,
+  Destination,
+  District,
+  Itinerary,
+  Review,
+  ServiceItem,
+  SubLocation,
+  UserProfile,
+  VisitorPhoto,
+} from '../../types';
+
+type AdminSection =
+  | 'activities'
+  | 'sub-locations'
+  | 'categories'
+  | 'districts'
+  | 'food'
+  | 'accommodations'
+  | 'itineraries'
+  | 'reviews'
+  | 'gallery'
+  | 'users'
+  | 'settings';
+
+export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ section }) => {
+  const { refreshCatalog, showToast } = useApp();
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<{
+    destinations: Destination[];
+    activities: Activity[];
+    subLocations: SubLocation[];
+    categories: Category[];
+    districts: District[];
+    services: ServiceItem[];
+    itineraries: Itinerary[];
+    reviews: Review[];
+    visitorPhotos: VisitorPhoto[];
+    reports: ContentReport[];
+    users: UserProfile[];
+  }>({
+    destinations: [],
+    activities: [],
+    subLocations: [],
+    categories: [],
+    districts: [],
+    services: [],
+    itineraries: [],
+    reviews: [],
+    visitorPhotos: [],
+    reports: [],
+    users: [],
+  });
+
+  // Quick-add form inputs
+  const [nameEn, setNameEn] = useState('');
+  const [nameKm, setNameKm] = useState('');
+  const [descEn, setDescEn] = useState('');
+  const [parentId, setParentId] = useState('');
+  const [coverUrl, setCoverUrl] = useState('');
+  const [address, setAddress] = useState('');
+  const [priceRange, setPriceRange] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await fetchAllAdminCatalog();
+      setData(res);
+      if (!parentId && res.destinations[0]) setParentId(res.destinations[0].id);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [section]);
+
+  const titles: Record<AdminSection, string> = {
+    activities: 'Activities Management',
+    'sub-locations': 'Sub-Locations Management',
+    categories: 'Categories Management',
+    districts: 'Districts Management',
+    food: 'Food & Restaurants Management',
+    accommodations: 'Accommodation Management',
+    itineraries: 'Itineraries Management',
+    reviews: 'Reviews & Reports Moderation',
+    gallery: 'Photo Gallery & Visitor Photos',
+    users: 'Users & Roles Management',
+    settings: 'Platform Settings',
+  };
+
+  const resetForm = () => {
+    setNameEn('');
+    setNameKm('');
+    setDescEn('');
+    setCoverUrl('');
+    setAddress('');
+    setPriceRange('');
+  };
+
+  const handleQuickCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nameEn.trim()) return;
+    const slug = nameEn
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+
+    if (section === 'activities') {
+      await adminSaveDoc(
+        'activities',
+        {
+          id: `act-${slug}`,
+          destinationId: parentId || data.destinations[0]?.id || 'phnom-sampeau',
+          slug,
+          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
+          coverImage: coverUrl || 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=1000&q=80',
+          category: 'nature',
+          durationMinutes: 60,
+          status: 'published',
+        },
+        `act-${slug}`
+      );
+    } else if (section === 'sub-locations') {
+      await adminSaveDoc(
+        'subLocations',
+        {
+          id: `sub-${slug}`,
+          destinationId: parentId || data.destinations[0]?.id || 'phnom-sampeau',
+          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
+          images: coverUrl ? [coverUrl] : [],
+          location: BATTAMBANG_CENTER,
+          distanceMeters: 200,
+          categoryId: 'nature',
+          status: 'published',
+        },
+        `sub-${slug}`
+      );
+    } else if (section === 'categories') {
+      await adminSaveDoc(
+        'categories',
+        {
+          id: slug,
+          slug,
+          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          icon: 'Compass',
+          color: '#054722',
+          order: data.categories.length + 1,
+        },
+        slug
+      );
+    } else if (section === 'districts') {
+      await adminSaveDoc(
+        'districts',
+        {
+          id: slug,
+          slug,
+          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
+          coverImage: coverUrl || 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1000&q=80',
+          center: BATTAMBANG_CENTER,
+        },
+        slug
+      );
+    } else if (section === 'food' || section === 'accommodations') {
+      const svcType = section === 'food' ? 'food' : 'stay';
+      const id = `${svcType}-${slug}`;
+      await adminSaveDoc(
+        'services',
+        {
+          id,
+          type: svcType,
+          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
+          coverImage: coverUrl || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80',
+          address: address.trim() || 'Battambang City',
+          districtId: 'battambang-city',
+          location: BATTAMBANG_CENTER,
+          priceRange: priceRange.trim() || '$5 – $15',
+          rating: 4.5,
+          status: 'published',
+        },
+        id
+      );
+    }
+
+    resetForm();
+    await load();
+    await refreshCatalog();
+    showToast('Saved successfully!');
+  };
+
+  const handleDelete = async (collectionName: string, docId: string) => {
+    if (!window.confirm('Delete this item?')) return;
+    await adminDeleteDoc(collectionName, docId);
+    await load();
+    await refreshCatalog();
+    showToast('Deleted');
+  };
+
+  return (
+    <AdminLayout title={titles[section]}>
+      {loading ? (
+        <div className="h-48 animate-pulse rounded-2xl bg-white ring-1 ring-[#E6E0D0]" />
+      ) : (
+        <div className="space-y-6">
+          {/* Quick-Add Form for CRUD sections */}
+          {['activities', 'sub-locations', 'categories', 'districts', 'food', 'accommodations'].includes(
+            section
+          ) && (
+            <form
+              onSubmit={handleQuickCreate}
+              className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:grid-cols-3"
+            >
+              <input
+                type="text"
+                required
+                placeholder="Name (English)"
+                value={nameEn}
+                onChange={(e) => setNameEn(e.target.value)}
+                className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+              />
+              <input
+                type="text"
+                placeholder="Name (Khmer)"
+                value={nameKm}
+                onChange={(e) => setNameKm(e.target.value)}
+                className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+              />
+              {(section === 'activities' || section === 'sub-locations') && (
+                <select
+                  value={parentId}
+                  onChange={(e) => setParentId(e.target.value)}
+                  className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                >
+                  {data.destinations.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name.en}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {(section === 'food' || section === 'accommodations') && (
+                <>
+                  <input
+                    type="text"
+                    placeholder="Address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Price range (e.g. $5 - $15)"
+                    value={priceRange}
+                    onChange={(e) => setPriceRange(e.target.value)}
+                    className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                  />
+                </>
+              )}
+              <input
+                type="text"
+                placeholder="Short description"
+                value={descEn}
+                onChange={(e) => setDescEn(e.target.value)}
+                className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+              />
+              <ImageUploader
+                folder={`tosderleng/${section === 'food' || section === 'accommodations' ? 'services' : 'destinations'}`}
+                label={coverUrl ? 'Image Ready ✓' : 'Upload Photo'}
+                compact
+                onUploaded={(urls) => setCoverUrl(urls[0])}
+              />
+              <button
+                type="submit"
+                className="inline-flex h-10 items-center justify-center gap-1 rounded-xl bg-[#054722] text-xs font-bold text-white"
+              >
+                <Plus className="h-4 w-4 text-[#F5C400]" /> Create Item
+              </button>
+            </form>
+          )}
+
+          {/* Activities */}
+          {section === 'activities' && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.activities.map((a) => (
+                <div key={a.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-bold">{a.name.en}</div>
+                    <div className="truncate text-xs text-[#6C8073]">{a.name.km} • {a.destinationId}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete('activities', a.id)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Sub-Locations */}
+          {section === 'sub-locations' && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.subLocations.map((s) => (
+                <div key={s.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-bold">{s.name.en}</div>
+                    <div className="truncate text-xs text-[#6C8073]">
+                      {s.destinationId} • {s.location.latitude.toFixed(4)}, {s.location.longitude.toFixed(4)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete('subLocations', s.id)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Categories */}
+          {section === 'categories' && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {data.categories.map((c) => (
+                <div key={c.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-4 w-4 rounded-full" style={{ backgroundColor: c.color }} />
+                    <div>
+                      <div className="text-sm font-bold">{c.name.en}</div>
+                      <div className="text-xs text-[#6C8073]">{c.name.km}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete('categories', c.id)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Districts */}
+          {section === 'districts' && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.districts.map((d) => (
+                <div key={d.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                  <div>
+                    <div className="text-sm font-bold">{d.name.en}</div>
+                    <div className="text-xs text-[#6C8073]">{d.name.km}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete('districts', d.id)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Food & Accommodations */}
+          {(section === 'food' || section === 'accommodations') && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.services
+                .filter((s) => s.type === (section === 'food' ? 'food' : 'stay'))
+                .map((s) => (
+                  <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <img
+                        src={getOptimizedImageUrl(s.coverImage, { width: 120 })}
+                        alt={s.name.en}
+                        className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold">{s.name.en}</div>
+                        <div className="truncate text-xs text-[#6C8073]">{s.address}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete('services', s.id)}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {/* Itineraries */}
+          {section === 'itineraries' && (
+            <div className="grid gap-3 md:grid-cols-2">
+              {data.itineraries.map((it) => (
+                <div key={it.id} className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-[#E6E0D0]">
+                  <div>
+                    <div className="text-sm font-bold">{it.title.en}</div>
+                    <div className="text-xs text-[#6C8073]">
+                      {it.stops.length} stops • {it.estimatedDistanceKm} km • {it.isPublic ? 'Public' : 'Private'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete('itineraries', it.id)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Reviews & Reports Moderation */}
+          {section === 'reviews' && (
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <h2 className="text-sm font-extrabold">Visitor Reviews ({data.reviews.length})</h2>
+                {data.reviews.length === 0 ? (
+                  <p className="rounded-2xl bg-white p-6 text-xs text-[#6C8073] ring-1 ring-[#E6E0D0]">
+                    No reviews submitted yet.
+                  </p>
+                ) : (
+                  data.reviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-[#E6E0D0]"
+                    >
+                      <div className="max-w-2xl">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-bold">{rev.userName}</span>
+                          <span className="text-[#6C8073]">on {rev.destinationId}</span>
+                          <span className="font-bold text-[#054722]">{rev.rating} ★</span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                              rev.status === 'approved'
+                                ? 'bg-emerald-100 text-emerald-900'
+                                : rev.status === 'rejected'
+                                ? 'bg-rose-100 text-rose-900'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {rev.status}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#43564A]">{rev.comment}</p>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminModerateReview(rev, 'approved');
+                            await load();
+                            await refreshCatalog();
+                            showToast('Review approved & rating recalculated');
+                          }}
+                          className="inline-flex h-9 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white"
+                        >
+                          <Check className="h-3.5 w-3.5" /> Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminModerateReview(rev, 'rejected');
+                            await load();
+                            await refreshCatalog();
+                            showToast('Review rejected');
+                          }}
+                          className="inline-flex h-9 items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-bold text-white"
+                        >
+                          <X className="h-3.5 w-3.5" /> Reject
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete('reviews', rev.id)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {data.reports.length > 0 && (
+                <div className="space-y-2.5">
+                  <h2 className="text-sm font-extrabold">Reported Content ({data.reports.length})</h2>
+                  {data.reports.map((rep) => (
+                    <div
+                      key={rep.id}
+                      className="flex items-center justify-between rounded-2xl bg-white p-4 text-xs ring-1 ring-[#E6E0D0]"
+                    >
+                      <div>
+                        <span className="font-bold uppercase">{rep.targetType}</span> ({rep.targetId}):{' '}
+                        {rep.reason} — <strong>{rep.status}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminUpdateReportStatus(rep.id, 'resolved');
+                          await load();
+                          showToast('Report resolved');
+                        }}
+                        className="rounded-lg bg-[#054722] px-3 py-1.5 font-bold text-white"
+                      >
+                        Mark Resolved
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Gallery & Community Visitor Photos */}
+          {section === 'gallery' && (
+            <div className="space-y-4">
+              <h2 className="text-sm font-extrabold">
+                Community Submitted Photos ({data.visitorPhotos.length})
+              </h2>
+              {data.visitorPhotos.length === 0 ? (
+                <p className="rounded-2xl bg-white p-6 text-xs text-[#6C8073] ring-1 ring-[#E6E0D0]">
+                  No community visitor photos awaiting moderation.
+                </p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {data.visitorPhotos.map((vp) => (
+                    <div key={vp.id} className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#E6E0D0]">
+                      <img
+                        src={getOptimizedImageUrl(vp.url, { width: 480 })}
+                        alt={vp.caption}
+                        className="h-44 w-full object-cover"
+                      />
+                      <div className="p-3 text-xs">
+                        <div className="font-bold">{vp.caption}</div>
+                        <div className="text-[#6C8073]">
+                          By {vp.userName} • {vp.destinationId} • <strong>{vp.status}</strong>
+                        </div>
+                        <div className="mt-2.5 flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminModerateVisitorPhoto(vp.id, 'approved');
+                              await load();
+                              await refreshCatalog();
+                              showToast('Photo approved');
+                            }}
+                            className="flex-1 rounded-lg bg-emerald-600 py-1.5 font-bold text-white"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await adminModerateVisitorPhoto(vp.id, 'rejected');
+                              await load();
+                              await refreshCatalog();
+                              showToast('Photo rejected');
+                            }}
+                            className="flex-1 rounded-lg bg-amber-500 py-1.5 font-bold text-white"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Users & Role Management */}
+          {section === 'users' && (
+            <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#E6E0D0]">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E6E0D0] bg-[#FAF9F5] uppercase text-[#6C8073]">
+                  <tr>
+                    <th className="px-4 py-3">User</th>
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F2EFE6]">
+                  {data.users.map((u) => (
+                    <tr key={u.id}>
+                      <td className="px-4 py-3 font-bold">{u.displayName}</td>
+                      <td className="px-4 py-3 text-[#6C8073]">{u.email}</td>
+                      <td className="px-4 py-3">
+                        <span className="rounded-full bg-[#E5F3EA] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#054722]">
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextRole = u.role === 'admin' ? 'visitor' : 'admin';
+                            await adminUpdateUserRole(u.id, nextRole);
+                            await load();
+                            showToast(`Updated ${u.displayName} to ${nextRole}`);
+                          }}
+                          className="rounded-lg bg-[#FAF9F5] px-3 py-1.5 font-bold text-[#054722] ring-1 ring-[#E6E0D0]"
+                        >
+                          Switch to {u.role === 'admin' ? 'Visitor' : 'Admin'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Settings */}
+          {section === 'settings' && (
+            <div className="space-y-4 rounded-2xl bg-white p-5 text-xs ring-1 ring-[#E6E0D0]">
+              <h2 className="text-base font-extrabold text-[#111E16]">Platform Configuration</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-[#FAF9F5] p-3.5">
+                  <div className="font-bold">Brand Identity</div>
+                  <div className="mt-1 text-[#6C8073]">តោះដើរលេង — TosDerLeng (Battambang Explorer)</div>
+                </div>
+                <div className="rounded-xl bg-[#FAF9F5] p-3.5">
+                  <div className="font-bold">Languages</div>
+                  <div className="mt-1 text-[#6C8073]">Khmer (primary) & English (secondary)</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await seedBattambangDatabase();
+                  await refreshCatalog();
+                  showToast('Battambang catalog re-synced!');
+                }}
+                className="min-h-[44px] rounded-xl bg-[#054722] px-5 font-bold text-white"
+              >
+                Re-Sync Verified Battambang Seed Data
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </AdminLayout>
+  );
+};

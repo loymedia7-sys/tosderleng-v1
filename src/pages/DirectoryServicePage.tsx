@@ -1,0 +1,147 @@
+import React, { useMemo, useState } from 'react';
+import { Clock, MapPin, Navigation, Phone, Search, Star } from 'lucide-react';
+import { useApp } from '../contexts/AppContext';
+import { AppShell } from '../components/layout/AppShell';
+import { getOptimizedImageUrl } from '../lib/cloudinary';
+import { getGoogleMapsDirectionsUrl } from '../lib/geo';
+import { pickLocalized, t } from '../lib/i18n';
+
+interface DirectoryServicePageProps {
+  serviceType: 'food' | 'stay';
+}
+
+export const DirectoryServicePage: React.FC<DirectoryServicePageProps> = ({ serviceType }) => {
+  const { lang, services, districts } = useApp();
+  const [search, setSearch] = useState('');
+  const [districtId, setDistrictId] = useState('all');
+
+  const items = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return services.filter((s) => {
+      if (s.type !== serviceType) return false;
+      if (districtId !== 'all' && s.districtId !== districtId) return false;
+      if (!q) return true;
+      return `${s.name.km} ${s.name.en} ${s.description.km} ${s.description.en} ${s.address}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [services, serviceType, districtId, search]);
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
+        <div className="mb-5">
+          <h1 className="text-2xl font-extrabold text-[#111E16]">
+            {serviceType === 'food'
+              ? lang === 'km'
+                ? 'ម្ហូបអាហារ និងភោជនីយដ្ឋានបាត់ដំបង'
+                : 'Battambang Food & Restaurants'
+              : lang === 'km'
+              ? 'សណ្ឋាគារ និងផ្ទះសំណាក់'
+              : 'Hotels, Resorts & Guesthouses'}
+          </h1>
+          <p className="mt-1 text-xs text-[#6C8073]">
+            {items.length}{' '}
+            {serviceType === 'food'
+              ? lang === 'km'
+                ? 'ភោជនីយដ្ឋាន និងហាងកាហ្វេ'
+                : 'local eateries & cafés'
+              : lang === 'km'
+              ? 'កន្លែងស្នាក់នៅបានជ្រើសរើស'
+              : 'curated places to stay'}
+          </p>
+        </div>
+
+        <div className="mb-5 grid gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-[#E6E0D0] sm:grid-cols-3">
+          <div className="relative sm:col-span-2">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C8073]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={lang === 'km' ? 'ស្វែងរកឈ្មោះ ឬទីតាំង...' : 'Search by name or street...'}
+              className="h-11 w-full rounded-xl bg-[#FAF9F5] pl-10 pr-4 text-sm ring-1 ring-[#E6E0D0]"
+            />
+          </div>
+          <select
+            value={districtId}
+            onChange={(e) => setDistrictId(e.target.value)}
+            className="h-11 rounded-xl bg-[#FAF9F5] px-3 text-xs font-semibold ring-1 ring-[#E6E0D0]"
+          >
+            <option value="all">{t('allDistricts', lang)}</option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.id}>
+                {pickLocalized(d.name, lang)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]"
+            >
+              <div className="relative aspect-[16/10] bg-[#E5F3EA]">
+                <img
+                  src={getOptimizedImageUrl(item.coverImage, { width: 640 })}
+                  alt={pickLocalized(item.name, lang)}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+                {item.priceRange && (
+                  <span className="absolute left-3 top-3 rounded-full bg-[#054722]/90 px-2.5 py-1 text-[11px] font-bold text-white">
+                    {item.priceRange}
+                  </span>
+                )}
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-bold text-white">
+                  <Star className="h-3.5 w-3.5 fill-[#F5C400] text-[#F5C400]" />
+                  {item.rating.toFixed(1)}
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col p-4">
+                <h2 className="text-base font-extrabold text-[#111E16]">
+                  {pickLocalized(item.name, lang)}
+                </h2>
+                <p className="mt-1.5 line-clamp-2 text-xs text-[#6C8073]">
+                  {pickLocalized(item.description, lang)}
+                </p>
+
+                <div className="mt-3 space-y-1.5 text-xs text-[#43564A]">
+                  <div className="flex items-start gap-1.5">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#054722]" />
+                    <span>{item.address}</span>
+                  </div>
+                  {item.openingHours && (
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-[#054722]" />
+                      <span>{item.openingHours}</span>
+                    </div>
+                  )}
+                  {item.contact && (
+                    <div className="flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-[#054722]" />
+                      <span>{item.contact}</span>
+                    </div>
+                  )}
+                </div>
+
+                <a
+                  href={getGoogleMapsDirectionsUrl(item.location)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#054722] text-xs font-bold text-white transition hover:bg-[#0A5E2E]"
+                >
+                  <Navigation className="h-4 w-4 text-[#F5C400]" />
+                  {t('directions', lang)}
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </AppShell>
+  );
+};
