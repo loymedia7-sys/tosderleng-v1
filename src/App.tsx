@@ -20,11 +20,18 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminDestinationsPage } from './pages/admin/AdminDestinationsPage';
 import { AdminDestinationEditorPage } from './pages/admin/AdminDestinationEditorPage';
 import { AdminCollectionsPage } from './pages/admin/AdminCollectionsPage';
+import { useVisitorPresence } from './lib/presence';
+
+const PresenceTracker: React.FC = () => {
+  useVisitorPresence();
+  return null;
+};
 
 export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
+        <PresenceTracker />
         <Routes>
           {/* Public Website Routes */}
           <Route path="/" element={<HomePage />} />

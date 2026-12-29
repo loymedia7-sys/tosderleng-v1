@@ -987,23 +987,24 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                 </div>
 
                 {/* Live Hero Preview */}
-                <div className="relative h-48 overflow-hidden rounded-2xl bg-[#022B13] text-white sm:h-56">
+                <div className="relative h-48 overflow-hidden rounded-2xl bg-[#0E1B13] text-white sm:h-56">
                   {heroImage && (
                     <img
-                      src={getOptimizedImageUrl(heroImage, { width: 1400 })}
+                      src={getOptimizedImageUrl(heroImage, { width: 1600, quality: 'auto:best' })}
                       alt="Hero preview"
-                      className="h-full w-full object-cover opacity-55"
+                      className="h-full w-full object-cover object-center"
                     />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#022B13]/70 via-[#054722]/45 to-[#022B13]/90" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-black/5" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
                   <div className="absolute bottom-4 left-4 right-4">
-                    <span className="inline-block rounded-full bg-[#F5C400]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F5C400]">
+                    <span className="inline-block rounded-full bg-black/40 px-2.5 py-0.5 text-[10px] font-bold text-[#F5C400] backdrop-blur-sm">
                       Live Home Hero Preview
                     </span>
-                    <div className="mt-1.5 text-lg font-extrabold sm:text-2xl">
+                    <div className="mt-1.5 text-lg font-extrabold drop-shadow sm:text-2xl">
                       {heroTitleKm || 'តោះដើរលេង ខេត្តបាត់ដំបង'}
                     </div>
-                    <div className="mt-0.5 line-clamp-2 text-xs text-[#E5F3EA]/90">
+                    <div className="mt-0.5 line-clamp-2 text-xs text-white/95 drop-shadow">
                       {heroTitleEn || 'Explore Battambang Like a Local'}
                     </div>
                   </div>

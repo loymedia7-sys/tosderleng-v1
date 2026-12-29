@@ -59,24 +59,29 @@ export const HomePage: React.FC = () => {
   return (
     <AppShell>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-[#022B13] text-white">
+      <section className="relative flex min-h-[340px] items-center overflow-hidden bg-[#0E1B13] text-white sm:min-h-[430px]">
         <img
-          src={getOptimizedImageUrl(siteSettings.heroImage, { width: 1600 })}
+          src={getOptimizedImageUrl(siteSettings.heroImage, {
+            width: 2000,
+            quality: 'auto:best',
+          })}
           alt="Battambang landscape"
-          className="absolute inset-0 h-full w-full object-cover opacity-50"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#022B13]/80 via-[#054722]/60 to-[#022B13]/95" />
+        {/* Clean, light neutral scrim so natural photo colors stay vivid and sharp */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-black/5" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
 
-        <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-8 sm:pb-14 sm:pt-12 lg:px-6">
+        <div className="relative mx-auto w-full max-w-7xl px-4 pb-10 pt-8 sm:pb-14 sm:pt-12 lg:px-6">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5C400]/20 px-3 py-1 text-xs font-bold text-[#F5C400] ring-1 ring-[#F5C400]/40">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 text-xs font-bold text-[#F5C400] ring-1 ring-white/25 backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5" />
               {lang === 'km' ? 'ខេត្តបាត់ដំបង • កម្ពុជា' : 'Battambang Province • Cambodia'}
             </span>
-            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="mt-3 text-3xl font-extrabold leading-snug tracking-normal drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)] sm:text-5xl">
               {heroTitle}
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#E5F3EA]/90 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)] sm:text-base">
               {heroSubtitle}
             </p>
 
@@ -89,29 +94,29 @@ export const HomePage: React.FC = () => {
                   value={queryText}
                   onChange={(e) => setQueryText(e.target.value)}
                   placeholder={t('searchPlaceholder', lang)}
-                  className="h-12 w-full rounded-2xl bg-white pl-11 pr-4 text-sm font-medium text-[#111E16] placeholder:text-[#6C8073] shadow-lg focus:outline-none focus:ring-2 focus:ring-[#F5C400]"
+                  className="h-12 w-full rounded-2xl bg-white/96 pl-11 pr-4 text-sm font-medium text-[#111E16] placeholder:text-[#6C8073] shadow-xl backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[#F5C400]"
                 />
               </div>
               <button
                 type="submit"
-                className="flex h-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5C400] px-5 text-sm font-extrabold text-[#022B13] shadow-lg transition hover:bg-[#E5B300] active:scale-95"
+                className="flex h-12 shrink-0 items-center justify-center rounded-2xl bg-[#F5C400] px-5 text-sm font-extrabold text-[#022B13] shadow-xl transition hover:bg-[#E5B300] active:scale-95"
               >
                 {lang === 'km' ? 'ស្វែងរក' : 'Search'}
               </button>
             </form>
 
             {/* Quick Stats */}
-            <div className="mt-5 flex flex-wrap items-center gap-4 text-xs font-semibold text-[#E5F3EA]/85">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-[#F5C400]" />
+            <div className="mt-5 flex flex-wrap items-center gap-3 text-xs font-semibold text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 backdrop-blur-sm">
+                <MapPin className="h-3.5 w-3.5 text-[#F5C400]" />
                 {destinations.length}+ {lang === 'km' ? 'តំបន់ទេសចរណ៍' : 'Destinations'}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Compass className="h-4 w-4 text-[#F5C400]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 backdrop-blur-sm">
+                <Compass className="h-3.5 w-3.5 text-[#F5C400]" />
                 {districts.length} {lang === 'km' ? 'ស្រុក/ក្រុង' : 'Districts'}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Route className="h-4 w-4 text-[#F5C400]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 backdrop-blur-sm">
+                <Route className="h-3.5 w-3.5 text-[#F5C400]" />
                 {itineraries.length} {lang === 'km' ? 'ផែនការដំណើរ' : 'Curated Trips'}
               </span>
             </div>
