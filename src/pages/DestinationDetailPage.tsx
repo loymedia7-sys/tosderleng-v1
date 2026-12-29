@@ -145,7 +145,7 @@ export const DestinationDetailPage: React.FC = () => {
       distKm: haversineDistanceKm(destination.location, d.location),
     }))
     .sort((a, b) => a.distKm - b.distKm)
-    .slice(0, 3);
+    .slice(0, 4);
 
   const saved = isFavorited(destination.id);
   const directionsUrl = getGoogleMapsDirectionsUrl(destination.location);
@@ -365,14 +365,14 @@ export const DestinationDetailPage: React.FC = () => {
               </Link>
             )}
           </div>
-          <h1 className="mt-2.5 text-2xl font-extrabold leading-tight sm:text-4xl">
+          <h1 className="mt-2.5 break-words text-2xl font-extrabold leading-snug tracking-normal sm:text-4xl">
             {pickLocalized(destination.name, lang)}
           </h1>
-          <p className="mt-0.5 text-xs font-medium text-white/80">
+          <p className="mt-0.5 truncate text-xs font-medium text-white/85">
             {lang === 'km' ? destination.name.en : destination.name.km}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 text-sm">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F5C400] px-2.5 py-0.5 font-extrabold text-[#022B13]">
                 <Star className="h-3.5 w-3.5 fill-[#022B13]" />
@@ -385,7 +385,7 @@ export const DestinationDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setLightboxIdx(0)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/20 px-3.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/30"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white/20 px-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/30 sm:min-h-[40px] sm:px-3.5"
             >
               <ImageIcon className="h-4 w-4 text-[#F5C400]" />
               {allPhotos.length} {lang === 'km' ? 'រូបភាព' : 'Photos'}
@@ -395,12 +395,12 @@ export const DestinationDetailPage: React.FC = () => {
       </div>
 
       {/* Main Content Grid */}
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 pb-28 lg:grid-cols-3 lg:px-6 lg:pb-12">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:gap-6 sm:py-6 lg:grid-cols-3 lg:px-6 lg:pb-10">
+        <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-2">
           {/* Photo Gallery Strip */}
-          <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-[#111E16]">
+          <section className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="min-w-0 truncate text-base font-extrabold text-[#111E16]">
                 {lang === 'km' ? 'កម្រងរូបភាព' : 'Photo Gallery'}
               </h2>
               <button
@@ -412,7 +412,7 @@ export const DestinationDetailPage: React.FC = () => {
                   }
                   setShowPhotoUpload((v) => !v);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F2F9F4] px-3 py-1.5 text-xs font-bold text-[#054722] hover:bg-[#E5F3EA]"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#F2F9F4] px-3 py-1.5 text-xs font-bold text-[#054722] hover:bg-[#E5F3EA]"
               >
                 <Camera className="h-3.5 w-3.5" />
                 {lang === 'km' ? 'បន្ថែមរូបភាព' : 'Add Photo'}
@@ -437,13 +437,13 @@ export const DestinationDetailPage: React.FC = () => {
               </div>
             )}
 
-            <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex max-w-full gap-2.5 overflow-x-auto pb-1">
               {allPhotos.map((p, idx) => (
                 <button
                   key={`${p.url}-${idx}`}
                   type="button"
                   onClick={() => setLightboxIdx(idx)}
-                  className="relative h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-[#E5F3EA] ring-1 ring-[#E6E0D0]"
+                  className="relative h-22 w-28 shrink-0 overflow-hidden rounded-xl bg-[#E5F3EA] ring-1 ring-[#E6E0D0] sm:h-24 sm:w-32"
                 >
                   <img
                     src={getOptimizedImageUrl(p.url, { width: 400 })}
@@ -457,20 +457,20 @@ export const DestinationDetailPage: React.FC = () => {
           </section>
 
           {/* About & Highlights */}
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
-            <h2 className="text-lg font-extrabold text-[#111E16]">{t('aboutPlace', lang)}</h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#43564A]">
+          <section className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:p-5">
+            <h2 className="text-base font-extrabold text-[#111E16] sm:text-lg">{t('aboutPlace', lang)}</h2>
+            <p className="mt-2.5 break-words text-sm leading-relaxed text-[#43564A]">
               {pickLocalized(destination.description, lang)}
             </p>
 
             {destination.highlights && destination.highlights.length > 0 && (
-              <div className="mt-5">
+              <div className="mt-4 sm:mt-5">
                 <h3 className="text-sm font-bold text-[#054722]">{t('highlights', lang)}</h3>
                 <ul className="mt-2.5 space-y-2">
                   {destination.highlights.map((hl, i) => (
                     <li key={i} className="flex items-start gap-2 text-sm text-[#111E16]">
-                      <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#0F763C]" />
-                      <span>{pickLocalized(hl, lang)}</span>
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F763C] sm:h-4.5 sm:w-4.5" />
+                      <span className="min-w-0 flex-1 break-words">{pickLocalized(hl, lang)}</span>
                     </li>
                   ))}
                 </ul>
@@ -480,50 +480,57 @@ export const DestinationDetailPage: React.FC = () => {
 
           {/* Sub-Locations Inside Destination */}
           {destSubLocations.length > 0 && (
-            <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-[#111E16]">{t('subLocations', lang)}</h2>
-                <span className="rounded-full bg-[#FEF6D6] px-2.5 py-0.5 text-xs font-bold text-[#054722]">
+            <section className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="min-w-0 truncate text-base font-extrabold text-[#111E16] sm:text-lg">
+                  {t('subLocations', lang)}
+                </h2>
+                <span className="shrink-0 rounded-full bg-[#FEF6D6] px-2.5 py-0.5 text-[11px] font-bold text-[#054722] sm:text-xs">
                   {destSubLocations.length} POIs
                 </span>
               </div>
-              <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
+              <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3.5">
                 {destSubLocations.map((sub) => (
                   <div
                     key={sub.id}
-                    className="overflow-hidden rounded-2xl bg-[#FAF9F5] ring-1 ring-[#E6E0D0]"
+                    className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-[#FAF9F5] ring-1 ring-[#E6E0D0]"
                   >
-                    {sub.images[0] && (
-                      <img
-                        src={getOptimizedImageUrl(sub.images[0], { width: 560 })}
-                        alt={pickLocalized(sub.name, lang)}
-                        loading="lazy"
-                        className="h-32 w-full object-cover"
-                      />
-                    )}
-                    <div className="p-3.5">
-                      <h3 className="text-sm font-extrabold text-[#111E16]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E5F3EA]">
+                      {sub.images[0] ? (
+                        <img
+                          src={getOptimizedImageUrl(sub.images[0], { width: 560 })}
+                          alt={pickLocalized(sub.name, lang)}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[#054722]/40">
+                          <MapPin className="h-7 w-7" />
+                        </div>
+                      )}
+                      {sub.distanceMeters ? (
+                        <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-0.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:bottom-2 sm:left-2 sm:text-[11px]">
+                          <MapPin className="h-2.5 w-2.5 text-[#F5C400] sm:h-3 sm:w-3" />
+                          {sub.distanceMeters} m
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3.5">
+                      <h3 className="line-clamp-2 text-[13px] font-extrabold leading-snug text-[#111E16] sm:text-sm">
                         {pickLocalized(sub.name, lang)}
                       </h3>
-                      <p className="mt-1 text-xs text-[#6C8073]">
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#6C8073] sm:text-xs">
                         {pickLocalized(sub.description, lang)}
                       </p>
-                      <div className="mt-3 flex items-center justify-between text-xs">
-                        {sub.distanceMeters ? (
-                          <span className="font-semibold text-[#43564A]">
-                            {sub.distanceMeters} m {lang === 'km' ? 'ពីចំណុចធំ' : 'from main pin'}
-                          </span>
-                        ) : (
-                          <span />
-                        )}
+                      <div className="mt-auto border-t border-[#E6E0D0]/70 pt-2 sm:pt-2.5">
                         <a
                           href={getGoogleMapsDirectionsUrl(sub.location)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-bold text-[#054722] hover:underline"
+                          className="inline-flex min-h-[34px] w-full items-center justify-center gap-1 rounded-xl bg-[#054722] px-2 text-[11px] font-bold text-white transition hover:bg-[#0A5E2E] sm:min-h-[38px] sm:text-xs"
                         >
-                          <Navigation className="h-3.5 w-3.5" />
-                          {t('directions', lang)}
+                          <Navigation className="h-3 w-3 shrink-0 text-[#F5C400] sm:h-3.5 sm:w-3.5" />
+                          <span className="truncate">{t('directions', lang)}</span>
                         </a>
                       </div>
                     </div>
@@ -535,30 +542,34 @@ export const DestinationDetailPage: React.FC = () => {
 
           {/* Activities */}
           {destActivities.length > 0 && (
-            <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
-              <h2 className="text-lg font-extrabold text-[#111E16]">{t('thingsToDo', lang)}</h2>
-              <div className="mt-3.5 space-y-3">
+            <section className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:p-5">
+              <h2 className="text-base font-extrabold text-[#111E16] sm:text-lg">{t('thingsToDo', lang)}</h2>
+              <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:gap-3.5">
                 {destActivities.map((act) => (
                   <Link
                     key={act.id}
                     to={`/activities/${act.slug}`}
-                    className="flex gap-3.5 rounded-2xl bg-[#FAF9F5] p-3 ring-1 ring-[#E6E0D0] transition hover:ring-[#054722]"
+                    className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-[#FAF9F5] ring-1 ring-[#E6E0D0] transition hover:ring-[#054722]"
                   >
-                    <img
-                      src={getOptimizedImageUrl(act.coverImage, { width: 320 })}
-                      alt={pickLocalized(act.name, lang)}
-                      className="h-20 w-24 shrink-0 rounded-xl object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-[#111E16]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E5F3EA]">
+                      <img
+                        src={getOptimizedImageUrl(act.coverImage, { width: 480 })}
+                        alt={pickLocalized(act.name, lang)}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:bottom-2 sm:right-2 sm:text-[11px]">
+                        <Clock className="h-3 w-3 text-[#F5C400]" />
+                        {act.durationMinutes} {t('minutes', lang)}
+                      </span>
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3.5">
+                      <h3 className="line-clamp-2 text-[13px] font-extrabold leading-snug text-[#111E16] group-hover:text-[#054722] sm:text-sm">
                         {pickLocalized(act.name, lang)}
                       </h3>
-                      <p className="mt-1 line-clamp-2 text-xs text-[#6C8073]">
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#6C8073] sm:text-xs">
                         {pickLocalized(act.description, lang)}
                       </p>
-                      <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#054722]">
-                        <Clock className="h-3.5 w-3.5" /> {act.durationMinutes} {t('minutes', lang)}
-                      </span>
                     </div>
                   </Link>
                 ))}
@@ -567,9 +578,9 @@ export const DestinationDetailPage: React.FC = () => {
           )}
 
           {/* Map & Exact Coordinates */}
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
+          <section className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-extrabold text-[#111E16]">
+              <h2 className="text-base font-extrabold text-[#111E16] sm:text-lg">
                 {lang === 'km' ? 'ទីតាំងលើផែនទី' : 'Location & Sub-Locations Map'}
               </h2>
               <button
@@ -580,23 +591,25 @@ export const DestinationDetailPage: React.FC = () => {
                   );
                   showToast(lang === 'km' ? 'បានចម្លងកូអរដោណេ!' : 'Coordinates copied!');
                 }}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#FAF9F5] px-2.5 py-1 text-xs font-semibold text-[#43564A] ring-1 ring-[#E6E0D0]"
+                className="inline-flex max-w-full items-center gap-1 rounded-lg bg-[#FAF9F5] px-2.5 py-1 text-[11px] font-semibold text-[#43564A] ring-1 ring-[#E6E0D0] sm:text-xs"
               >
-                <Copy className="h-3.5 w-3.5" />
-                {destination.location.latitude.toFixed(4)}, {destination.location.longitude.toFixed(4)}
+                <Copy className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {destination.location.latitude.toFixed(4)}, {destination.location.longitude.toFixed(4)}
+                </span>
               </button>
             </div>
-            <MiniLocationMap center={destination.location} markers={mapMarkers} heightClass="h-72" />
+            <MiniLocationMap center={destination.location} markers={mapMarkers} heightClass="h-64 sm:h-72" />
             {destination.location.address && (
-              <p className="mt-2.5 text-xs text-[#6C8073]">{destination.location.address}</p>
+              <p className="mt-2.5 break-words text-xs text-[#6C8073]">{destination.location.address}</p>
             )}
           </section>
 
           {/* Reviews & Ratings Section */}
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
+          <section className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-extrabold text-[#111E16]">{t('reviewsTitle', lang)}</h2>
+              <div className="min-w-0">
+                <h2 className="text-base font-extrabold text-[#111E16] sm:text-lg">{t('reviewsTitle', lang)}</h2>
                 <p className="text-xs text-[#6C8073]">
                   {destination.rating.average.toFixed(1)} ★ ({destination.rating.count}{' '}
                   {t('reviewsCount', lang)})
@@ -605,7 +618,7 @@ export const DestinationDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={openEditOrNewReview}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#054722] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#0A5E2E]"
+                className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#054722] px-3.5 text-xs font-bold text-white shadow-sm hover:bg-[#0A5E2E] sm:min-h-[44px] sm:px-4"
               >
                 <Star className="h-4 w-4 text-[#F5C400]" />
                 {ownReview
@@ -617,17 +630,17 @@ export const DestinationDetailPage: React.FC = () => {
             </div>
 
             {/* Rating Distribution */}
-            <div className="mt-4 grid gap-4 rounded-2xl bg-[#FAF9F5] p-4 sm:grid-cols-2">
-              <div className="flex items-center gap-4">
-                <div className="text-center">
-                  <div className="text-4xl font-extrabold text-[#054722]">
+            <div className="mt-4 grid gap-4 rounded-2xl bg-[#FAF9F5] p-3.5 sm:grid-cols-2 sm:p-4">
+              <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                <div className="shrink-0 text-center">
+                  <div className="text-3xl font-extrabold text-[#054722] sm:text-4xl">
                     {destination.rating.average.toFixed(1)}
                   </div>
                   <div className="mt-1 flex justify-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((s) => (
                       <Star
                         key={s}
-                        className={`h-4 w-4 ${
+                        className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
                           s <= Math.round(destination.rating.average)
                             ? 'fill-[#F5C400] text-[#F5C400]'
                             : 'text-[#D7D2C5]'
@@ -636,7 +649,7 @@ export const DestinationDetailPage: React.FC = () => {
                     ))}
                   </div>
                 </div>
-                <div className="flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   {distCounts.map((row) => {
                     const pct =
                       approvedReviews.length > 0
@@ -650,7 +663,7 @@ export const DestinationDetailPage: React.FC = () => {
                         : 2;
                     return (
                       <div key={row.star} className="flex items-center gap-2 text-[11px]">
-                        <span className="w-4 font-bold">{row.star}★</span>
+                        <span className="w-4 shrink-0 font-bold">{row.star}★</span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E6E0D0]">
                           <div
                             className="h-full rounded-full bg-[#054722]"
@@ -663,14 +676,14 @@ export const DestinationDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="grid min-w-0 grid-cols-2 gap-2 text-xs">
                 {[
                   { label: t('cleanliness', lang), val: '4.6' },
                   { label: t('accessibility', lang), val: '4.5' },
                   { label: t('facilities', lang), val: '4.4' },
                   { label: t('valueForMoney', lang), val: '4.8' },
                 ].map((c) => (
-                  <div key={c.label} className="rounded-xl bg-white p-2.5 ring-1 ring-[#E6E0D0]">
+                  <div key={c.label} className="min-w-0 rounded-xl bg-white p-2.5 ring-1 ring-[#E6E0D0]">
                     <div className="truncate text-[11px] text-[#6C8073]">{c.label}</div>
                     <div className="mt-0.5 text-sm font-extrabold text-[#054722]">{c.val} / 5</div>
                   </div>
@@ -833,23 +846,23 @@ export const DestinationDetailPage: React.FC = () => {
                   return (
                     <div
                       key={rev.id}
-                      className="rounded-2xl bg-[#FAF9F5] p-4 ring-1 ring-[#E6E0D0]"
+                      className="min-w-0 overflow-hidden rounded-2xl bg-[#FAF9F5] p-3.5 ring-1 ring-[#E6E0D0] sm:p-4"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
                           {rev.userPhoto ? (
                             <img
                               src={rev.userPhoto}
                               alt={rev.userName}
-                              className="h-9 w-9 rounded-full object-cover"
+                              className="h-9 w-9 shrink-0 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#054722] text-xs font-bold text-white">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#054722] text-xs font-bold text-white">
                               {rev.userName.slice(0, 1).toUpperCase()}
                             </div>
                           )}
-                          <div>
-                            <div className="text-sm font-bold text-[#111E16]">{rev.userName}</div>
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-bold text-[#111E16]">{rev.userName}</div>
                             <div className="flex items-center gap-2 text-[11px] text-[#6C8073]">
                               <span>{'★'.repeat(Math.round(rev.rating))}</span>
                               <span>•</span>
@@ -859,22 +872,22 @@ export const DestinationDetailPage: React.FC = () => {
                         </div>
 
                         {rev.status === 'pending' && (
-                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                          <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
                             {t('pendingApproval', lang)}
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-2.5 text-sm text-[#43564A]">{rev.comment}</p>
+                      <p className="mt-2.5 break-words text-sm text-[#43564A]">{rev.comment}</p>
 
                       {rev.photos && rev.photos.length > 0 && (
-                        <div className="mt-2.5 flex gap-2 overflow-x-auto">
+                        <div className="no-scrollbar mt-2.5 flex max-w-full gap-2 overflow-x-auto">
                           {rev.photos.map((pu, idx) => (
                             <img
                               key={idx}
                               src={getOptimizedImageUrl(pu, { width: 280 })}
                               alt="Visitor review"
-                              className="h-20 w-24 rounded-xl object-cover"
+                              className="h-20 w-24 shrink-0 rounded-xl object-cover"
                             />
                           ))}
                         </div>
@@ -935,7 +948,7 @@ export const DestinationDetailPage: React.FC = () => {
         </div>
 
         {/* Right Sidebar: Visitor Info, Actions & Nearby Services */}
-        <aside className="space-y-5">
+        <aside className="min-w-0 space-y-5">
           {/* Desktop Primary Action Card */}
           <div className="hidden space-y-2.5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0] lg:block">
             <a
@@ -968,16 +981,16 @@ export const DestinationDetailPage: React.FC = () => {
           </div>
 
           {/* Visitor Info Card */}
-          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
+          <div className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:p-5">
             <h2 className="text-base font-extrabold text-[#111E16]">{t('visitorInfo', lang)}</h2>
             <dl className="mt-3.5 space-y-3 text-xs">
               <div className="flex items-start gap-2.5">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#054722]" />
-                <div>
+                <div className="min-w-0 flex-1">
                   <dt className="font-bold text-[#111E16]">
                     {lang === 'km' ? 'ម៉ោងបើកដំណើរការ' : 'Opening Hours'}
                   </dt>
-                  <dd className="text-[#43564A]">
+                  <dd className="break-words text-[#43564A]">
                     {pickLocalized(destination.visitorInfo.openingHours, lang)}
                   </dd>
                 </div>
@@ -985,16 +998,16 @@ export const DestinationDetailPage: React.FC = () => {
 
               <div className="flex items-start gap-2.5">
                 <Ticket className="mt-0.5 h-4 w-4 shrink-0 text-[#054722]" />
-                <div>
+                <div className="min-w-0 flex-1">
                   <dt className="font-bold text-[#111E16]">
                     {lang === 'km' ? 'តម្លៃសំបុត្រចូល' : 'Entrance Fee'}
                   </dt>
-                  <dd className="text-[#43564A]">
+                  <dd className="break-words text-[#43564A]">
                     {lang === 'km'
                       ? `ភ្ញៀវជាតិ: ${destination.visitorInfo.entranceFee.local}`
                       : `Local: ${destination.visitorInfo.entranceFee.local}`}
                   </dd>
-                  <dd className="text-[#43564A]">
+                  <dd className="break-words text-[#43564A]">
                     {lang === 'km'
                       ? `ភ្ញៀវអន្តរជាតិ: ${destination.visitorInfo.entranceFee.foreigner}`
                       : `International: ${destination.visitorInfo.entranceFee.foreigner}`}
@@ -1004,7 +1017,7 @@ export const DestinationDetailPage: React.FC = () => {
 
               <div className="flex items-start gap-2.5">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#054722]" />
-                <div>
+                <div className="min-w-0 flex-1">
                   <dt className="font-bold text-[#111E16]">
                     {lang === 'km' ? 'រយៈពេលទស្សនាណែនាំ' : 'Recommended Duration'}
                   </dt>
@@ -1029,7 +1042,7 @@ export const DestinationDetailPage: React.FC = () => {
             )}
 
             {destination.visitorInfo.tips && (
-              <div className="mt-4 rounded-xl bg-[#FEF6D6] p-3 text-xs text-[#111E16]">
+              <div className="mt-4 break-words rounded-xl bg-[#FEF6D6] p-3 text-xs leading-relaxed text-[#111E16]">
                 <span className="font-bold text-[#054722]">
                   {lang === 'km' ? 'គន្លឹះទេសចរណ៍៖ ' : 'Local Tip: '}
                 </span>
@@ -1040,21 +1053,21 @@ export const DestinationDetailPage: React.FC = () => {
 
           {/* Nearby Services */}
           {nearbyServices.length > 0 && (
-            <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
+            <div className="min-w-0 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:p-5">
               <h2 className="text-base font-extrabold text-[#111E16]">{t('nearbyServices', lang)}</h2>
-              <div className="mt-3 space-y-3">
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
                 {nearbyServices.slice(0, 4).map((svc) => {
                   const km = haversineDistanceKm(destination.location, svc.location);
                   return (
                     <div
                       key={svc.id}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF9F5] p-3 ring-1 ring-[#E6E0D0]"
+                      className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[#FAF9F5] p-3 ring-1 ring-[#E6E0D0]"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-bold text-[#111E16]">
                           {pickLocalized(svc.name, lang)}
                         </div>
-                        <div className="text-[11px] text-[#6C8073]">
+                        <div className="truncate text-[11px] text-[#6C8073]">
                           {formatDistance(km, lang)} • {svc.priceRange || svc.openingHours}
                         </div>
                       </div>
@@ -1077,9 +1090,11 @@ export const DestinationDetailPage: React.FC = () => {
       </div>
 
       {/* Related Nearby Destinations */}
-      <section className="mx-auto max-w-7xl px-4 pb-28 lg:px-6 lg:pb-12">
-        <h2 className="mb-4 text-xl font-extrabold text-[#111E16]">{t('relatedPlaces', lang)}</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <section className="mx-auto max-w-7xl px-4 pb-20 lg:px-6 lg:pb-12">
+        <h2 className="mb-3.5 text-lg font-extrabold text-[#111E16] sm:mb-4 sm:text-xl">
+          {t('relatedPlaces', lang)}
+        </h2>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
           {relatedPlaces.map(({ dest, distKm }) => (
             <DestinationCard key={dest.id} destination={dest} distanceKm={distKm} />
           ))}

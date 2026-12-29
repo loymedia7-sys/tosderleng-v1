@@ -77,13 +77,13 @@ export const DirectoryServicePage: React.FC<DirectoryServicePageProps> = ({ serv
           </select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]"
+              className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]/80"
             >
-              <div className="relative aspect-[4/3] bg-[#E5F3EA] sm:aspect-[16/10]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E5F3EA] sm:aspect-[16/10]">
                 <img
                   src={getOptimizedImageUrl(item.coverImage, { width: 640 })}
                   alt={pickLocalized(item.name, lang)}
@@ -91,7 +91,7 @@ export const DirectoryServicePage: React.FC<DirectoryServicePageProps> = ({ serv
                   className="h-full w-full object-cover"
                 />
                 {item.priceRange && (
-                  <span className="absolute left-2 top-2 rounded-full bg-[#054722]/90 px-2 py-0.5 text-[10px] font-bold text-white sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
+                  <span className="absolute left-2 top-2 max-w-[68%] truncate rounded-full bg-[#054722]/90 px-2 py-0.5 text-[10px] font-bold text-white sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
                     {item.priceRange}
                   </span>
                 )}
@@ -101,11 +101,11 @@ export const DirectoryServicePage: React.FC<DirectoryServicePageProps> = ({ serv
                 </span>
               </div>
 
-              <div className="flex flex-1 flex-col p-2.5 sm:p-4">
-                <h2 className="line-clamp-2 text-xs font-extrabold leading-snug text-[#111E16] sm:text-base">
+              <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-4">
+                <h2 className="line-clamp-2 text-[13px] font-extrabold leading-snug text-[#111E16] sm:text-base">
                   {pickLocalized(item.name, lang)}
                 </h2>
-                <p className="mt-1 line-clamp-1 text-[11px] text-[#6C8073] sm:mt-1.5 sm:line-clamp-2 sm:text-xs">
+                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#6C8073] sm:mt-1.5 sm:text-xs">
                   {pickLocalized(item.description, lang)}
                 </p>
 
@@ -128,16 +128,17 @@ export const DirectoryServicePage: React.FC<DirectoryServicePageProps> = ({ serv
                   )}
                 </div>
 
-                <a
-                  href={getGoogleMapsDirectionsUrl(item.location)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-auto inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-xl bg-[#054722] pt-0 text-[11px] font-bold text-white transition hover:bg-[#0A5E2E] sm:mt-4 sm:min-h-[44px] sm:gap-1.5 sm:text-xs"
-                  style={{ marginTop: '0.75rem' }}
-                >
-                  <Navigation className="h-3.5 w-3.5 text-[#F5C400] sm:h-4 sm:w-4" />
-                  {t('directions', lang)}
-                </a>
+                <div className="mt-auto pt-2.5 sm:pt-4">
+                  <a
+                    href={getGoogleMapsDirectionsUrl(item.location)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[36px] w-full items-center justify-center gap-1 rounded-xl bg-[#054722] px-2 text-[11px] font-bold text-white transition hover:bg-[#0A5E2E] sm:min-h-[44px] sm:gap-1.5 sm:text-xs"
+                  >
+                    <Navigation className="h-3.5 w-3.5 shrink-0 text-[#F5C400] sm:h-4 sm:w-4" />
+                    <span className="truncate">{t('directions', lang)}</span>
+                  </a>
+                </div>
               </div>
             </div>
           ))}

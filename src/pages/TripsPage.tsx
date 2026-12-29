@@ -152,8 +152,8 @@ export const TripsPage: React.FC = () => {
         </div>
 
         {/* Interactive Trip Builder (No login required to build!) */}
-        <section className="grid gap-6 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0] lg:grid-cols-2">
-          <div className="space-y-4">
+        <section className="grid gap-5 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:gap-6 sm:p-5 lg:grid-cols-2">
+          <div className="min-w-0 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold text-[#054722]">
                 {lang === 'km' ? 'បង្កើតផែនការដំណើររបស់អ្នក' : 'Build Your Custom Trip'}
@@ -284,7 +284,7 @@ export const TripsPage: React.FC = () => {
           </div>
 
           {/* Live Route Map */}
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-col">
             <MiniLocationMap
               center={selectedDestinations[0]?.location || BATTAMBANG_CENTER}
               zoom={11}
@@ -305,28 +305,28 @@ export const TripsPage: React.FC = () => {
         {/* User's Saved Trips */}
         {myTrips.length > 0 && (
           <section>
-            <h2 className="mb-3 text-xl font-extrabold text-[#111E16]">
+            <h2 className="mb-3 text-lg font-extrabold text-[#111E16] sm:text-xl">
               {lang === 'km' ? 'ផែនការដំណើរដែលអ្នកបានរក្សាទុក' : 'Your Saved Trips'}
             </h2>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
               {myTrips.map((trip) => (
                 <div
                   key={trip.id}
-                  className="flex flex-col justify-between rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]"
+                  className="flex h-full min-w-0 flex-col justify-between rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-[#E6E0D0] sm:p-4"
                 >
-                  <div>
-                    <div className="text-base font-extrabold text-[#111E16]">
+                  <div className="min-w-0">
+                    <div className="line-clamp-2 text-sm font-extrabold text-[#111E16] sm:text-base">
                       {pickLocalized(trip.title, lang)}
                     </div>
-                    <div className="mt-1 text-xs text-[#6C8073]">
+                    <div className="mt-1 text-[11px] text-[#6C8073] sm:text-xs">
                       {trip.stops.length} {t('stops', lang)} • ~{trip.estimatedDistanceKm} km
                       {trip.travelDate ? ` • ${trip.travelDate}` : ''}
                     </div>
                   </div>
-                  <div className="mt-4 flex items-center justify-between">
+                  <div className="mt-3.5 flex items-center justify-between gap-2">
                     <Link
                       to={`/trips/${trip.slug}`}
-                      className="text-xs font-bold text-[#054722] underline"
+                      className="truncate text-xs font-bold text-[#054722] underline"
                     >
                       {lang === 'km' ? 'មើលផែនទីផ្លូវ' : 'Open route'}
                     </Link>
@@ -336,7 +336,7 @@ export const TripsPage: React.FC = () => {
                         await deleteItineraryInDb(trip.id);
                         setMyTrips((prev) => prev.filter((x) => x.id !== trip.id));
                       }}
-                      className="text-xs font-semibold text-rose-600"
+                      className="shrink-0 text-xs font-semibold text-rose-600"
                     >
                       {lang === 'km' ? 'លុប' : 'Delete'}
                     </button>
@@ -349,34 +349,41 @@ export const TripsPage: React.FC = () => {
 
         {/* Curated Battambang Itineraries */}
         <section>
-          <h2 className="mb-4 text-xl font-extrabold text-[#111E16]">
+          <h2 className="mb-3.5 text-lg font-extrabold text-[#111E16] sm:mb-4 sm:text-xl">
             {t('suggestedItineraries', lang)}
           </h2>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
             {itineraries.map((trip) => (
               <Link
                 key={trip.id}
                 to={`/trips/${trip.slug}`}
-                className="group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0] transition hover:shadow-md"
+                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]/80 transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="relative h-44 overflow-hidden">
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#054722] sm:aspect-auto sm:h-44">
                   <img
                     src={getOptimizedImageUrl(trip.coverImage, { width: 700 })}
                     alt={pickLocalized(trip.title, lang)}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-                  <div className="absolute bottom-3 left-3 right-3 text-white">
-                    <div className="text-[11px] font-bold text-[#F5C400]">
-                      {trip.stops.length} {t('stops', lang)} • {trip.estimatedDistanceKm} km •{' '}
-                      {trip.estimatedDurationHours} {t('hours', lang)}
+                  <div className="absolute bottom-2 left-2 right-2 text-white sm:bottom-3 sm:left-3 sm:right-3">
+                    <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold text-[#F5C400] sm:gap-1.5 sm:text-[11px]">
+                      <span>{trip.stops.length} {t('stops', lang)}</span>
+                      <span>•</span>
+                      <span>{trip.estimatedDistanceKm} km</span>
+                      <span className="hidden sm:inline">•</span>
+                      <span className="hidden sm:inline">{trip.estimatedDurationHours} {t('hours', lang)}</span>
                     </div>
-                    <h3 className="mt-0.5 text-base font-extrabold">
+                    <h3 className="mt-0.5 line-clamp-2 text-xs font-extrabold leading-snug sm:line-clamp-1 sm:text-base">
                       {pickLocalized(trip.title, lang)}
                     </h3>
                   </div>
                 </div>
-                <p className="p-4 text-xs text-[#6C8073]">{pickLocalized(trip.description, lang)}</p>
+                <div className="p-2.5 sm:p-4">
+                  <p className="line-clamp-2 text-[11px] leading-relaxed text-[#6C8073] sm:text-xs">
+                    {pickLocalized(trip.description, lang)}
+                  </p>
+                </div>
               </Link>
             ))}
           </div>

@@ -100,7 +100,7 @@ export const SearchPage: React.FC = () => {
                 {lang === 'km' ? 'គ្មានលទ្ធផល' : 'No matching destinations'}
               </p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
                 {results.destinations.map((d) => (
                   <DestinationCard key={d.id} destination={d} />
                 ))}
@@ -113,22 +113,22 @@ export const SearchPage: React.FC = () => {
               <h2 className="mb-3 text-lg font-extrabold text-[#111E16]">
                 {t('subLocations', lang)} ({results.subLocations.length})
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 {results.subLocations.map((sub) => {
                   const parent = destinations.find((d) => d.id === sub.destinationId);
                   return (
                     <Link
                       key={sub.id}
                       to={parent ? `/places/${parent.slug}` : '/explore'}
-                      className="flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                      className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-white p-3 ring-1 ring-[#E6E0D0] sm:gap-3 sm:p-3.5"
                     >
-                      <MapPin className="h-5 w-5 shrink-0 text-[#054722]" />
-                      <div>
-                        <div className="text-sm font-bold text-[#111E16]">
+                      <MapPin className="h-4.5 w-4.5 shrink-0 text-[#054722] sm:h-5 sm:w-5" />
+                      <div className="min-w-0 flex-1">
+                        <div className="line-clamp-2 text-xs font-bold text-[#111E16] sm:text-sm">
                           {pickLocalized(sub.name, lang)}
                         </div>
                         {parent && (
-                          <div className="text-xs text-[#6C8073]">
+                          <div className="truncate text-[11px] text-[#6C8073] sm:text-xs">
                             {pickLocalized(parent.name, lang)}
                           </div>
                         )}
@@ -145,19 +145,19 @@ export const SearchPage: React.FC = () => {
               <h2 className="mb-3 text-lg font-extrabold text-[#111E16]">
                 {t('thingsToDo', lang)} ({results.activities.length})
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 {results.activities.map((a) => (
                   <Link
                     key={a.id}
                     to={`/activities/${a.slug}`}
-                    className="flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                    className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-white p-3 ring-1 ring-[#E6E0D0] sm:gap-3 sm:p-3.5"
                   >
-                    <Compass className="h-5 w-5 shrink-0 text-[#054722]" />
-                    <div>
-                      <div className="text-sm font-bold text-[#111E16]">
+                    <Compass className="h-4.5 w-4.5 shrink-0 text-[#054722] sm:h-5 sm:w-5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-xs font-bold text-[#111E16] sm:text-sm">
                         {pickLocalized(a.name, lang)}
                       </div>
-                      <div className="line-clamp-1 text-xs text-[#6C8073]">
+                      <div className="line-clamp-1 text-[11px] text-[#6C8073] sm:text-xs">
                         {pickLocalized(a.description, lang)}
                       </div>
                     </div>
@@ -172,19 +172,19 @@ export const SearchPage: React.FC = () => {
               <h2 className="mb-3 text-lg font-extrabold text-[#111E16]">
                 {t('localFoodStays', lang)} ({results.services.length})
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 {results.services.map((s) => (
                   <Link
                     key={s.id}
                     to={s.type === 'food' ? '/food' : '/stays'}
-                    className="flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                    className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-white p-3 ring-1 ring-[#E6E0D0] sm:gap-3 sm:p-3.5"
                   >
-                    <Utensils className="h-5 w-5 shrink-0 text-[#C5930B]" />
-                    <div>
-                      <div className="text-sm font-bold text-[#111E16]">
+                    <Utensils className="h-4.5 w-4.5 shrink-0 text-[#C5930B] sm:h-5 sm:w-5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-xs font-bold text-[#111E16] sm:text-sm">
                         {pickLocalized(s.name, lang)}
                       </div>
-                      <div className="text-xs text-[#6C8073]">{s.address}</div>
+                      <div className="truncate text-[11px] text-[#6C8073] sm:text-xs">{s.address}</div>
                     </div>
                   </Link>
                 ))}
