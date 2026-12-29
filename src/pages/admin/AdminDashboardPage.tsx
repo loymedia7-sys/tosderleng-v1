@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from './AdminLayout';
 import { useApp } from '../../contexts/AppContext';
-import { fetchAllAdminCatalog, seedBattambangDatabase } from '../../services/firestoreService';
+import {
+  fetchAllAdminCatalog,
+  seedMissingBattambangData,
+} from '../../services/firestoreService';
 import type { Destination, Review, UserProfile } from '../../types';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -30,10 +33,17 @@ export const AdminDashboardPage: React.FC = () => {
     openReports: 0,
   });
 
-  const load = async () => {
+  const load = async (autoSeedIfEmpty = false) => {
     setLoading(true);
     try {
-      const data = await fetchAllAdminCatalog();
+      let data = await fetchAllAdminCatalog();
+      if (autoSeedIfEmpty && data.destinations.length === 0) {
+        const added = await seedMissingBattambangData();
+        if (added > 0) {
+          data = await fetchAllAdminCatalog();
+          await refreshCatalog();
+        }
+      }
       setStats({
         destinations: data.destinations,
         activitiesCount: data.activities.length,
@@ -50,16 +60,20 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
-    load();
+    load(true);
   }, []);
 
   const handleSeed = async () => {
     setSeeding(true);
     try {
-      await seedBattambangDatabase();
+      const added = await seedMissingBattambangData();
       await refreshCatalog();
-      await load();
-      showToast('Battambang Province data synced to Firestore!');
+      await load(false);
+      showToast(
+        added > 0
+          ? `Stored ${added} missing web items in Firestore!`
+          : 'All web places are already stored in Admin!'
+      );
     } finally {
       setSeeding(false);
     }

@@ -4,7 +4,7 @@ import { auth, signInWithGooglePopup, signOutUser } from '../lib/firebase';
 import {
   ensureUserProfile,
   fetchPublicCatalog,
-  seedBattambangDatabase,
+  seedMissingBattambangData,
   subscribeUserFavorites,
   toggleFavoriteInDb,
   updateUserLanguage,
@@ -138,18 +138,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           photoURL: u.photoURL,
           emailVerified: u.emailVerified,
         });
+        // Auto-import any missing Battambang web places into Firestore for admin customization
+        if (userProf.role === 'admin') {
+          const added = await seedMissingBattambangData();
+          if (added > 0) {
+            await refreshCatalog();
+          }
+        }
         setProfile(userProf);
         if (userProf.preferredLanguage === 'en' || userProf.preferredLanguage === 'km') {
           setLangState(userProf.preferredLanguage);
-        }
-
-        // Auto-seed Battambang catalog into Firestore on first admin sign-in if empty
-        if (userProf.role === 'admin') {
-          const check = await fetchPublicCatalog();
-          if (!check.isSeeded) {
-            await seedBattambangDatabase();
-            await refreshCatalog();
-          }
         }
       } catch (err) {
         console.error('Failed to sync profile:', err);

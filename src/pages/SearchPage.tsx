@@ -100,7 +100,7 @@ export const SearchPage: React.FC = () => {
                 {lang === 'km' ? 'គ្មានលទ្ធផល' : 'No matching destinations'}
               </p>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                 {results.destinations.map((d) => (
                   <DestinationCard key={d.id} destination={d} />
                 ))}

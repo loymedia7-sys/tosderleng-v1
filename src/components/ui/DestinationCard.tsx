@@ -106,7 +106,7 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
   return (
     <div
       className={`group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]/80 transition hover:-translate-y-0.5 hover:shadow-md ${
-        variant === 'compact' ? 'w-[260px] shrink-0 sm:w-[285px]' : 'w-full'
+        variant === 'compact' ? 'w-[240px] shrink-0 sm:w-[285px]' : 'w-full min-w-0'
       }`}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-[#E5F3EA]">
@@ -117,20 +117,20 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
             loading="lazy"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
         </Link>
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <div className="absolute left-2 top-2 flex max-w-[72%] flex-wrap gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
           {category && (
             <span
-              className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm backdrop-blur-sm"
+              className="truncate rounded-full px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm backdrop-blur-sm sm:px-2.5 sm:py-1 sm:text-[11px]"
               style={{ backgroundColor: `${category.color}E6` }}
             >
               {pickLocalized(category.name, lang)}
             </span>
           )}
           {destination.hiddenGem && (
-            <span className="rounded-full bg-[#F5C400] px-2.5 py-1 text-[11px] font-bold text-[#022B13] shadow-sm">
+            <span className="hidden rounded-full bg-[#F5C400] px-2.5 py-1 text-[11px] font-bold text-[#022B13] shadow-sm sm:inline-block">
               {lang === 'km' ? 'តំបន់ពិសេស' : 'Hidden Gem'}
             </span>
           )}
@@ -140,39 +140,43 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
           type="button"
           aria-label={t('save', lang)}
           onClick={() => toggleFavorite(destination.id)}
-          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#111E16] shadow-sm backdrop-blur transition hover:scale-105 active:scale-95"
+          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#111E16] shadow-sm backdrop-blur transition hover:scale-105 active:scale-95 sm:right-3 sm:top-3 sm:h-10 sm:w-10"
         >
-          <Heart className={`h-4.5 w-4.5 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />
+          <Heart className={`h-4 w-4 sm:h-4.5 sm:w-4.5 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />
         </button>
 
-        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-white">
-          <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 font-medium backdrop-blur-sm">
-            <MapPin className="h-3.5 w-3.5 text-[#F5C400]" />
-            {district ? pickLocalized(district.name, lang) : 'Battambang'}
+        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1 text-[10px] text-white sm:bottom-2.5 sm:left-3 sm:right-3 sm:text-xs">
+          <span className="inline-flex min-w-0 items-center gap-0.5 rounded-full bg-black/50 px-2 py-0.5 font-medium backdrop-blur-sm sm:gap-1 sm:px-2.5 sm:py-1">
+            <MapPin className="h-3 w-3 shrink-0 text-[#F5C400] sm:h-3.5 sm:w-3.5" />
+            <span className="truncate">
+              {district ? pickLocalized(district.name, lang) : 'Battambang'}
+            </span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 font-bold backdrop-blur-sm">
-            <Star className="h-3.5 w-3.5 fill-[#F5C400] text-[#F5C400]" />
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-black/50 px-1.5 py-0.5 font-bold backdrop-blur-sm sm:gap-1 sm:px-2.5 sm:py-1">
+            <Star className="h-3 w-3 fill-[#F5C400] text-[#F5C400] sm:h-3.5 sm:w-3.5" />
             {destination.rating.average.toFixed(1)}
           </span>
         </div>
       </div>
 
-      <Link to={`/places/${destination.slug}`} className="flex flex-1 flex-col p-3.5">
-        <h3 className="line-clamp-1 text-base font-bold text-[#111E16] group-hover:text-[#054722]">
+      <Link to={`/places/${destination.slug}`} className="flex flex-1 flex-col p-2.5 sm:p-3.5">
+        <h3 className="line-clamp-2 text-[13px] font-extrabold leading-snug text-[#111E16] group-hover:text-[#054722] sm:line-clamp-1 sm:text-base">
           {pickLocalized(destination.name, lang)}
         </h3>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#6C8073]">
+        <p className="mt-1 line-clamp-1 text-[11px] leading-relaxed text-[#6C8073] sm:line-clamp-2 sm:text-xs">
           {pickLocalized(destination.description, lang)}
         </p>
-        <div className="mt-3 flex items-center justify-between border-t border-[#F2EFE6] pt-2.5 text-xs">
-          <span className="font-medium text-[#054722]">
+        <div className="mt-auto flex items-center justify-between gap-1 border-t border-[#F2EFE6] pt-2 text-[10px] sm:mt-3 sm:pt-2.5 sm:text-xs">
+          <span className="truncate font-semibold text-[#054722]">
             {destination.isFree ? t('freeEntry', lang) : destination.visitorInfo.entranceFee.foreigner}
           </span>
           {distanceKm != null ? (
-            <span className="font-semibold text-[#43564A]">{formatDistance(distanceKm, lang)}</span>
+            <span className="shrink-0 font-semibold text-[#43564A]">
+              {formatDistance(distanceKm, lang)}
+            </span>
           ) : (
-            <span className="text-[#6C8073]">
-              {destination.rating.count} {t('reviewsCount', lang)}
+            <span className="shrink-0 text-[#6C8073]">
+              ({destination.rating.count})
             </span>
           )}
         </div>
@@ -184,10 +188,10 @@ export const DestinationCard: React.FC<DestinationCardProps> = ({
 export const DestinationCardSkeleton: React.FC = () => (
   <div className="animate-pulse overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0]">
     <div className="aspect-[4/3] bg-[#E5F3EA]" />
-    <div className="space-y-2.5 p-3.5">
-      <div className="h-4 w-3/4 rounded bg-[#E6E0D0]" />
-      <div className="h-3 w-full rounded bg-[#F2EFE6]" />
-      <div className="h-3 w-2/3 rounded bg-[#F2EFE6]" />
+    <div className="space-y-2 p-2.5 sm:space-y-2.5 sm:p-3.5">
+      <div className="h-3.5 w-3/4 rounded bg-[#E6E0D0]" />
+      <div className="h-2.5 w-full rounded bg-[#F2EFE6]" />
+      <div className="h-2.5 w-2/3 rounded bg-[#F2EFE6]" />
     </div>
   </div>
 );

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Plus, Trash2, X } from 'lucide-react';
+import { Check, Database, Edit3, Plus, Save, Trash2, X } from 'lucide-react';
 import { AdminLayout } from './AdminLayout';
 import { useApp } from '../../contexts/AppContext';
 import { ImageUploader } from '../../components/ui/ImageUploader';
@@ -12,6 +12,7 @@ import {
   adminUpdateUserRole,
   fetchAllAdminCatalog,
   seedBattambangDatabase,
+  seedMissingBattambangData,
 } from '../../services/firestoreService';
 import { getOptimizedImageUrl } from '../../lib/cloudinary';
 import { BATTAMBANG_CENTER } from '../../lib/geo';
@@ -45,6 +46,7 @@ type AdminSection =
 export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ section }) => {
   const { refreshCatalog, showToast } = useApp();
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [data, setData] = useState<{
     destinations: Destination[];
     activities: Activity[];
@@ -71,19 +73,34 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
     users: [],
   });
 
-  // Quick-add form inputs
+  // Create / Edit form inputs
   const [nameEn, setNameEn] = useState('');
   const [nameKm, setNameKm] = useState('');
   const [descEn, setDescEn] = useState('');
+  const [descKm, setDescKm] = useState('');
   const [parentId, setParentId] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
   const [address, setAddress] = useState('');
   const [priceRange, setPriceRange] = useState('');
+  const [contact, setContact] = useState('');
+  const [openingHours, setOpeningHours] = useState('');
+  const [lat, setLat] = useState(String(BATTAMBANG_CENTER.latitude));
+  const [lng, setLng] = useState(String(BATTAMBANG_CENTER.longitude));
+  const [color, setColor] = useState('#054722');
+  const [durationMinutes, setDurationMinutes] = useState('60');
+  const [distanceMeters, setDistanceMeters] = useState('200');
 
-  const load = async () => {
+  const load = async (autoSeedIfEmpty = false) => {
     setLoading(true);
     try {
-      const res = await fetchAllAdminCatalog();
+      let res = await fetchAllAdminCatalog();
+      if (autoSeedIfEmpty && res.destinations.length === 0) {
+        const added = await seedMissingBattambangData();
+        if (added > 0) {
+          res = await fetchAllAdminCatalog();
+          await refreshCatalog();
+        }
+      }
       setData(res);
       if (!parentId && res.destinations[0]) setParentId(res.destinations[0].id);
     } finally {
@@ -92,7 +109,8 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
   };
 
   useEffect(() => {
-    load();
+    resetForm();
+    load(true);
   }, [section]);
 
   const titles: Record<AdminSection, string> = {
@@ -110,112 +128,223 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
   };
 
   const resetForm = () => {
+    setEditingId(null);
     setNameEn('');
     setNameKm('');
     setDescEn('');
+    setDescKm('');
     setCoverUrl('');
     setAddress('');
     setPriceRange('');
+    setContact('');
+    setOpeningHours('');
+    setLat(String(BATTAMBANG_CENTER.latitude));
+    setLng(String(BATTAMBANG_CENTER.longitude));
+    setColor('#054722');
+    setDurationMinutes('60');
+    setDistanceMeters('200');
   };
 
-  const handleQuickCreate = async (e: React.FormEvent) => {
+  const startEditActivity = (a: Activity) => {
+    setEditingId(a.id);
+    setNameEn(a.name.en);
+    setNameKm(a.name.km);
+    setDescEn(a.description.en);
+    setDescKm(a.description.km);
+    setParentId(a.destinationId);
+    setCoverUrl(a.coverImage || '');
+    setDurationMinutes(String(a.durationMinutes || 60));
+    setLat(String(a.location?.latitude ?? BATTAMBANG_CENTER.latitude));
+    setLng(String(a.location?.longitude ?? BATTAMBANG_CENTER.longitude));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startEditSubLocation = (s: SubLocation) => {
+    setEditingId(s.id);
+    setNameEn(s.name.en);
+    setNameKm(s.name.km);
+    setDescEn(s.description.en);
+    setDescKm(s.description.km);
+    setParentId(s.destinationId);
+    setCoverUrl(s.images?.[0] || '');
+    setDistanceMeters(String(s.distanceMeters ?? 200));
+    setLat(String(s.location.latitude));
+    setLng(String(s.location.longitude));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startEditCategory = (c: Category) => {
+    setEditingId(c.id);
+    setNameEn(c.name.en);
+    setNameKm(c.name.km);
+    setColor(c.color || '#054722');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startEditDistrict = (d: District) => {
+    setEditingId(d.id);
+    setNameEn(d.name.en);
+    setNameKm(d.name.km);
+    setDescEn(d.description?.en || '');
+    setDescKm(d.description?.km || '');
+    setCoverUrl(d.coverImage || '');
+    setLat(String(d.center?.latitude ?? BATTAMBANG_CENTER.latitude));
+    setLng(String(d.center?.longitude ?? BATTAMBANG_CENTER.longitude));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startEditService = (s: ServiceItem) => {
+    setEditingId(s.id);
+    setNameEn(s.name.en);
+    setNameKm(s.name.km);
+    setDescEn(s.description.en);
+    setDescKm(s.description.km);
+    setCoverUrl(s.coverImage || '');
+    setAddress(s.address || '');
+    setPriceRange(s.priceRange || '');
+    setContact(s.contact || '');
+    setOpeningHours(s.openingHours || '');
+    setLat(String(s.location.latitude));
+    setLng(String(s.location.longitude));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nameEn.trim()) return;
-    const slug = nameEn
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
+    if (!nameEn.trim() && !nameKm.trim()) return;
+    const baseSlug =
+      (nameEn || nameKm)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || `item-${Date.now().toString(36)}`;
+    const parsedLat = Number(lat) || BATTAMBANG_CENTER.latitude;
+    const parsedLng = Number(lng) || BATTAMBANG_CENTER.longitude;
 
     if (section === 'activities') {
+      const existing = editingId ? data.activities.find((x) => x.id === editingId) : undefined;
+      const docId = editingId || `act-${baseSlug}`;
       await adminSaveDoc(
         'activities',
         {
-          id: `act-${slug}`,
+          id: docId,
           destinationId: parentId || data.destinations[0]?.id || 'phnom-sampeau',
-          slug,
+          slug: existing?.slug || baseSlug,
           name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
-          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
-          coverImage: coverUrl || 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=1000&q=80',
-          category: 'nature',
-          durationMinutes: 60,
-          status: 'published',
+          description: {
+            en: descEn.trim() || nameEn.trim(),
+            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+          },
+          coverImage:
+            coverUrl ||
+            existing?.coverImage ||
+            'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=1000&q=80',
+          category: existing?.category || 'nature',
+          location: { latitude: parsedLat, longitude: parsedLng },
+          durationMinutes: Number(durationMinutes) || 60,
+          status: existing?.status || 'published',
         },
-        `act-${slug}`
+        docId
       );
     } else if (section === 'sub-locations') {
+      const existing = editingId ? data.subLocations.find((x) => x.id === editingId) : undefined;
+      const docId = editingId || `sub-${baseSlug}`;
       await adminSaveDoc(
         'subLocations',
         {
-          id: `sub-${slug}`,
+          id: docId,
           destinationId: parentId || data.destinations[0]?.id || 'phnom-sampeau',
           name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
-          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
-          images: coverUrl ? [coverUrl] : [],
-          location: BATTAMBANG_CENTER,
-          distanceMeters: 200,
-          categoryId: 'nature',
-          status: 'published',
+          description: {
+            en: descEn.trim() || nameEn.trim(),
+            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+          },
+          images: coverUrl ? [coverUrl] : existing?.images || [],
+          location: { latitude: parsedLat, longitude: parsedLng },
+          distanceMeters: Number(distanceMeters) || 200,
+          categoryId: existing?.categoryId || 'nature',
+          status: existing?.status || 'published',
         },
-        `sub-${slug}`
+        docId
       );
     } else if (section === 'categories') {
+      const existing = editingId ? data.categories.find((x) => x.id === editingId) : undefined;
+      const docId = editingId || baseSlug;
       await adminSaveDoc(
         'categories',
         {
-          id: slug,
-          slug,
+          id: docId,
+          slug: existing?.slug || baseSlug,
           name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
-          icon: 'Compass',
-          color: '#054722',
-          order: data.categories.length + 1,
+          icon: existing?.icon || 'Compass',
+          color: color || '#054722',
+          order: existing?.order || data.categories.length + 1,
         },
-        slug
+        docId
       );
     } else if (section === 'districts') {
+      const existing = editingId ? data.districts.find((x) => x.id === editingId) : undefined;
+      const docId = editingId || baseSlug;
       await adminSaveDoc(
         'districts',
         {
-          id: slug,
-          slug,
+          id: docId,
+          slug: existing?.slug || baseSlug,
           name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
-          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
-          coverImage: coverUrl || 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1000&q=80',
-          center: BATTAMBANG_CENTER,
+          description: {
+            en: descEn.trim() || nameEn.trim(),
+            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+          },
+          coverImage:
+            coverUrl ||
+            existing?.coverImage ||
+            'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1000&q=80',
+          center: { latitude: parsedLat, longitude: parsedLng },
         },
-        slug
+        docId
       );
     } else if (section === 'food' || section === 'accommodations') {
+      const existing = editingId ? data.services.find((x) => x.id === editingId) : undefined;
       const svcType = section === 'food' ? 'food' : 'stay';
-      const id = `${svcType}-${slug}`;
+      const docId = editingId || `${svcType}-${baseSlug}`;
       await adminSaveDoc(
         'services',
         {
-          id,
+          id: docId,
           type: svcType,
           name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
-          description: { en: descEn.trim() || nameEn.trim(), km: descEn.trim() || nameKm.trim() },
-          coverImage: coverUrl || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80',
+          description: {
+            en: descEn.trim() || nameEn.trim(),
+            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+          },
+          coverImage:
+            coverUrl ||
+            existing?.coverImage ||
+            'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80',
           address: address.trim() || 'Battambang City',
-          districtId: 'battambang-city',
-          location: BATTAMBANG_CENTER,
+          districtId: existing?.districtId || 'battambang-city',
+          destinationId: existing?.destinationId || '',
+          location: { latitude: parsedLat, longitude: parsedLng },
+          openingHours: openingHours.trim() || existing?.openingHours || '7:00 AM – 9:00 PM',
+          contact: contact.trim() || existing?.contact || '',
           priceRange: priceRange.trim() || '$5 – $15',
-          rating: 4.5,
-          status: 'published',
+          rating: existing?.rating || 4.5,
+          status: existing?.status || 'published',
         },
-        id
+        docId
       );
     }
 
     resetForm();
-    await load();
+    await load(false);
     await refreshCatalog();
-    showToast('Saved successfully!');
+    showToast(editingId ? 'Updated successfully!' : 'Created successfully!');
   };
 
   const handleDelete = async (collectionName: string, docId: string) => {
     if (!window.confirm('Delete this item?')) return;
     await adminDeleteDoc(collectionName, docId);
-    await load();
+    if (editingId === docId) resetForm();
+    await load(false);
     await refreshCatalog();
     showToast('Deleted');
   };
@@ -226,79 +355,178 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
         <div className="h-48 animate-pulse rounded-2xl bg-white ring-1 ring-[#E6E0D0]" />
       ) : (
         <div className="space-y-6">
-          {/* Quick-Add Form for CRUD sections */}
+          {/* Create / Edit Form for CRUD sections */}
           {['activities', 'sub-locations', 'categories', 'districts', 'food', 'accommodations'].includes(
             section
           ) && (
             <form
-              onSubmit={handleQuickCreate}
-              className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] sm:grid-cols-3"
+              onSubmit={handleSaveItem}
+              className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]"
             >
-              <input
-                type="text"
-                required
-                placeholder="Name (English)"
-                value={nameEn}
-                onChange={(e) => setNameEn(e.target.value)}
-                className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
-              />
-              <input
-                type="text"
-                placeholder="Name (Khmer)"
-                value={nameKm}
-                onChange={(e) => setNameKm(e.target.value)}
-                className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
-              />
-              {(section === 'activities' || section === 'sub-locations') && (
-                <select
-                  value={parentId}
-                  onChange={(e) => setParentId(e.target.value)}
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-[#054722]">
+                  {editingId ? `Editing: ${editingId}` : 'Add New Item'}
+                </span>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="text-xs font-bold text-rose-600 hover:underline"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Name (English)"
+                  value={nameEn}
+                  onChange={(e) => setNameEn(e.target.value)}
                   className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                />
+                <input
+                  type="text"
+                  placeholder="Name (Khmer)"
+                  value={nameKm}
+                  onChange={(e) => setNameKm(e.target.value)}
+                  className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                />
+                {(section === 'activities' || section === 'sub-locations') && (
+                  <select
+                    value={parentId}
+                    onChange={(e) => setParentId(e.target.value)}
+                    className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                  >
+                    {data.destinations.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name.en}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {section === 'categories' && (
+                  <label className="flex h-10 items-center gap-2 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]">
+                    <span>Color</span>
+                    <input
+                      type="color"
+                      value={color}
+                      onChange={(e) => setColor(e.target.value)}
+                      className="h-6 w-10 cursor-pointer border-0 bg-transparent"
+                    />
+                  </label>
+                )}
+                {section === 'activities' && (
+                  <input
+                    type="number"
+                    placeholder="Duration (minutes)"
+                    value={durationMinutes}
+                    onChange={(e) => setDurationMinutes(e.target.value)}
+                    className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                  />
+                )}
+                {section === 'sub-locations' && (
+                  <input
+                    type="number"
+                    placeholder="Distance from main pin (m)"
+                    value={distanceMeters}
+                    onChange={(e) => setDistanceMeters(e.target.value)}
+                    className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                  />
+                )}
+                {(section === 'food' || section === 'accommodations') && (
+                  <>
+                    <input
+                      type="text"
+                      placeholder="Address"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Price range (e.g. $5 - $15)"
+                      value={priceRange}
+                      onChange={(e) => setPriceRange(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Opening hours"
+                      value={openingHours}
+                      onChange={(e) => setOpeningHours(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Phone / contact"
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                  </>
+                )}
+                {section !== 'categories' && (
+                  <>
+                    <input
+                      type="text"
+                      placeholder="Description (English)"
+                      value={descEn}
+                      onChange={(e) => setDescEn(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Description (Khmer)"
+                      value={descKm}
+                      onChange={(e) => setDescKm(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <input
+                      type="number"
+                      step="0.000001"
+                      placeholder="Latitude"
+                      value={lat}
+                      onChange={(e) => setLat(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <input
+                      type="number"
+                      step="0.000001"
+                      placeholder="Longitude"
+                      value={lng}
+                      onChange={(e) => setLng(e.target.value)}
+                      className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <ImageUploader
+                      folder={`tosderleng/${
+                        section === 'food' || section === 'accommodations'
+                          ? 'services'
+                          : 'destinations'
+                      }`}
+                      label={coverUrl ? 'Image Ready ✓' : 'Upload Photo'}
+                      compact
+                      onUploaded={(urls) => setCoverUrl(urls[0])}
+                    />
+                  </>
+                )}
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#054722] text-xs font-bold text-white"
                 >
-                  {data.destinations.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name.en}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {(section === 'food' || section === 'accommodations') && (
-                <>
-                  <input
-                    type="text"
-                    placeholder="Address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Price range (e.g. $5 - $15)"
-                    value={priceRange}
-                    onChange={(e) => setPriceRange(e.target.value)}
-                    className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
-                  />
-                </>
-              )}
-              <input
-                type="text"
-                placeholder="Short description"
-                value={descEn}
-                onChange={(e) => setDescEn(e.target.value)}
-                className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
-              />
-              <ImageUploader
-                folder={`tosderleng/${section === 'food' || section === 'accommodations' ? 'services' : 'destinations'}`}
-                label={coverUrl ? 'Image Ready ✓' : 'Upload Photo'}
-                compact
-                onUploaded={(urls) => setCoverUrl(urls[0])}
-              />
-              <button
-                type="submit"
-                className="inline-flex h-10 items-center justify-center gap-1 rounded-xl bg-[#054722] text-xs font-bold text-white"
-              >
-                <Plus className="h-4 w-4 text-[#F5C400]" /> Create Item
-              </button>
+                  {editingId ? (
+                    <>
+                      <Save className="h-4 w-4 text-[#F5C400]" /> Save Changes
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 text-[#F5C400]" /> Create Item
+                    </>
+                  )}
+                </button>
+              </div>
             </form>
           )}
 
@@ -306,18 +534,34 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
           {section === 'activities' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.activities.map((a) => (
-                <div key={a.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                <div
+                  key={a.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                >
                   <div className="min-w-0">
                     <div className="truncate text-sm font-bold">{a.name.en}</div>
-                    <div className="truncate text-xs text-[#6C8073]">{a.name.km} • {a.destinationId}</div>
+                    <div className="truncate text-xs text-[#6C8073]">
+                      {a.name.km} • {a.destinationId}
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete('activities', a.id)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => startEditActivity(a)}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
+                      title="Edit"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete('activities', a.id)}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                      title="Delete"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -327,20 +571,35 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
           {section === 'sub-locations' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.subLocations.map((s) => (
-                <div key={s.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                >
                   <div className="min-w-0">
                     <div className="truncate text-sm font-bold">{s.name.en}</div>
                     <div className="truncate text-xs text-[#6C8073]">
-                      {s.destinationId} • {s.location.latitude.toFixed(4)}, {s.location.longitude.toFixed(4)}
+                      {s.destinationId} • {s.location.latitude.toFixed(4)},{' '}
+                      {s.location.longitude.toFixed(4)}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete('subLocations', s.id)}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => startEditSubLocation(s)}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
+                      title="Edit"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete('subLocations', s.id)}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                      title="Delete"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -350,21 +609,36 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
           {section === 'categories' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {data.categories.map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="h-4 w-4 rounded-full" style={{ backgroundColor: c.color }} />
-                    <div>
-                      <div className="text-sm font-bold">{c.name.en}</div>
-                      <div className="text-xs text-[#6C8073]">{c.name.km}</div>
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-full"
+                      style={{ backgroundColor: c.color }}
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold">{c.name.en}</div>
+                      <div className="truncate text-xs text-[#6C8073]">{c.name.km}</div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete('categories', c.id)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => startEditCategory(c)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete('categories', c.id)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -374,18 +648,30 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
           {section === 'districts' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.districts.map((d) => (
-                <div key={d.id} className="flex items-center justify-between rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
-                  <div>
-                    <div className="text-sm font-bold">{d.name.en}</div>
-                    <div className="text-xs text-[#6C8073]">{d.name.km}</div>
+                <div
+                  key={d.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-bold">{d.name.en}</div>
+                    <div className="truncate text-xs text-[#6C8073]">{d.name.km}</div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete('districts', d.id)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => startEditDistrict(d)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete('districts', d.id)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -397,7 +683,10 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
               {data.services
                 .filter((s) => s.type === (section === 'food' ? 'food' : 'stay'))
                 .map((s) => (
-                  <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]">
+                  <div
+                    key={s.id}
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                  >
                     <div className="flex min-w-0 items-center gap-3">
                       <img
                         src={getOptimizedImageUrl(s.coverImage, { width: 120 })}
@@ -409,13 +698,22 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                         <div className="truncate text-xs text-[#6C8073]">{s.address}</div>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete('services', s.id)}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => startEditService(s)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete('services', s.id)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
             </div>
@@ -425,11 +723,15 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
           {section === 'itineraries' && (
             <div className="grid gap-3 md:grid-cols-2">
               {data.itineraries.map((it) => (
-                <div key={it.id} className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-[#E6E0D0]">
+                <div
+                  key={it.id}
+                  className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-[#E6E0D0]"
+                >
                   <div>
                     <div className="text-sm font-bold">{it.title.en}</div>
                     <div className="text-xs text-[#6C8073]">
-                      {it.stops.length} stops • {it.estimatedDistanceKm} km • {it.isPublic ? 'Public' : 'Private'}
+                      {it.stops.length} stops • {it.estimatedDistanceKm} km •{' '}
+                      {it.isPublic ? 'Public' : 'Private'}
                     </div>
                   </div>
                   <button
@@ -483,7 +785,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                           type="button"
                           onClick={async () => {
                             await adminModerateReview(rev, 'approved');
-                            await load();
+                            await load(false);
                             await refreshCatalog();
                             showToast('Review approved & rating recalculated');
                           }}
@@ -495,7 +797,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                           type="button"
                           onClick={async () => {
                             await adminModerateReview(rev, 'rejected');
-                            await load();
+                            await load(false);
                             await refreshCatalog();
                             showToast('Review rejected');
                           }}
@@ -518,21 +820,23 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
 
               {data.reports.length > 0 && (
                 <div className="space-y-2.5">
-                  <h2 className="text-sm font-extrabold">Reported Content ({data.reports.length})</h2>
+                  <h2 className="text-sm font-extrabold">
+                    Reported Content ({data.reports.length})
+                  </h2>
                   {data.reports.map((rep) => (
                     <div
                       key={rep.id}
                       className="flex items-center justify-between rounded-2xl bg-white p-4 text-xs ring-1 ring-[#E6E0D0]"
                     >
                       <div>
-                        <span className="font-bold uppercase">{rep.targetType}</span> ({rep.targetId}):{' '}
-                        {rep.reason} — <strong>{rep.status}</strong>
+                        <span className="font-bold uppercase">{rep.targetType}</span> ({rep.targetId}
+                        ): {rep.reason} — <strong>{rep.status}</strong>
                       </div>
                       <button
                         type="button"
                         onClick={async () => {
                           await adminUpdateReportStatus(rep.id, 'resolved');
-                          await load();
+                          await load(false);
                           showToast('Report resolved');
                         }}
                         className="rounded-lg bg-[#054722] px-3 py-1.5 font-bold text-white"
@@ -559,7 +863,10 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {data.visitorPhotos.map((vp) => (
-                    <div key={vp.id} className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#E6E0D0]">
+                    <div
+                      key={vp.id}
+                      className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#E6E0D0]"
+                    >
                       <img
                         src={getOptimizedImageUrl(vp.url, { width: 480 })}
                         alt={vp.caption}
@@ -575,7 +882,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                             type="button"
                             onClick={async () => {
                               await adminModerateVisitorPhoto(vp.id, 'approved');
-                              await load();
+                              await load(false);
                               await refreshCatalog();
                               showToast('Photo approved');
                             }}
@@ -587,7 +894,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                             type="button"
                             onClick={async () => {
                               await adminModerateVisitorPhoto(vp.id, 'rejected');
-                              await load();
+                              await load(false);
                               await refreshCatalog();
                               showToast('Photo rejected');
                             }}
@@ -632,7 +939,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                           onClick={async () => {
                             const nextRole = u.role === 'admin' ? 'visitor' : 'admin';
                             await adminUpdateUserRole(u.id, nextRole);
-                            await load();
+                            await load(false);
                             showToast(`Updated ${u.displayName} to ${nextRole}`);
                           }}
                           className="rounded-lg bg-[#FAF9F5] px-3 py-1.5 font-bold text-[#054722] ring-1 ring-[#E6E0D0]"
@@ -654,24 +961,50 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-[#FAF9F5] p-3.5">
                   <div className="font-bold">Brand Identity</div>
-                  <div className="mt-1 text-[#6C8073]">តោះដើរលេង — TosDerLeng (Battambang Explorer)</div>
+                  <div className="mt-1 text-[#6C8073]">
+                    តោះដើរលេង — TosDerLeng (Battambang Explorer)
+                  </div>
                 </div>
                 <div className="rounded-xl bg-[#FAF9F5] p-3.5">
                   <div className="font-bold">Languages</div>
                   <div className="mt-1 text-[#6C8073]">Khmer (primary) & English (secondary)</div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  await seedBattambangDatabase();
-                  await refreshCatalog();
-                  showToast('Battambang catalog re-synced!');
-                }}
-                className="min-h-[44px] rounded-xl bg-[#054722] px-5 font-bold text-white"
-              >
-                Re-Sync Verified Battambang Seed Data
-              </button>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const added = await seedMissingBattambangData();
+                    await refreshCatalog();
+                    showToast(
+                      added > 0
+                        ? `Imported ${added} missing places & items!`
+                        : 'All web places are already stored in Firestore!'
+                    );
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#054722] px-5 font-bold text-white"
+                >
+                  <Database className="h-4 w-4 text-[#F5C400]" />
+                  Import Missing Web Places (Keep My Edits)
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        'Reset all default Battambang places back to original defaults? Custom edits on default IDs will be overwritten.'
+                      )
+                    )
+                      return;
+                    await seedBattambangDatabase();
+                    await refreshCatalog();
+                    showToast('Battambang defaults restored!');
+                  }}
+                  className="min-h-[44px] rounded-xl bg-[#FAF9F5] px-5 font-bold text-[#43564A] ring-1 ring-[#E6E0D0]"
+                >
+                  Reset Default Seed Data
+                </button>
+              </div>
             </div>
           )}
         </div>

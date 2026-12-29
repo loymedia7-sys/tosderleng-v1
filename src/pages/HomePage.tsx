@@ -148,15 +148,15 @@ export const HomePage: React.FC = () => {
           </div>
 
           {catalogLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((n) => (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+              {[1, 2, 3, 4].map((n) => (
                 <DestinationCardSkeleton key={n} />
               ))}
             </div>
           ) : (
-            <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:px-0">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
               {popular.map((dest) => (
-                <DestinationCard key={dest.id} destination={dest} variant="compact" />
+                <DestinationCard key={dest.id} destination={dest} variant="grid" />
               ))}
             </div>
           )}
@@ -196,7 +196,7 @@ export const HomePage: React.FC = () => {
               {t('seeAll', lang)} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {recommended.map((dest) => (
               <DestinationCard key={dest.id} destination={dest} />
             ))}
@@ -215,7 +215,7 @@ export const HomePage: React.FC = () => {
                 {t('seeAll', lang)} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {hiddenGems.map((dest) => (
                 <DestinationCard key={dest.id} destination={dest} />
               ))}
@@ -228,12 +228,12 @@ export const HomePage: React.FC = () => {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-extrabold text-[#111E16]">{t('thingsToDo', lang)}</h2>
           </div>
-          <div className="no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:px-0">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {activities.slice(0, 8).map((act) => (
               <Link
                 key={act.id}
                 to={`/activities/${act.slug}`}
-                className="group w-[240px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0] transition hover:shadow-md lg:w-auto"
+                className="group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0] transition hover:shadow-md"
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#E5F3EA]">
                   <img
@@ -242,16 +242,16 @@ export const HomePage: React.FC = () => {
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
-                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white sm:bottom-2 sm:right-2 sm:px-2.5 sm:text-[11px]">
                     <Clock className="h-3 w-3 text-[#F5C400]" />
                     {act.durationMinutes} {t('minutes', lang)}
                   </span>
                 </div>
-                <div className="p-3.5">
-                  <h3 className="line-clamp-1 text-sm font-bold text-[#111E16] group-hover:text-[#054722]">
+                <div className="p-2.5 sm:p-3.5">
+                  <h3 className="line-clamp-2 text-xs font-bold leading-snug text-[#111E16] group-hover:text-[#054722] sm:line-clamp-1 sm:text-sm">
                     {pickLocalized(act.name, lang)}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#6C8073]">
+                  <p className="mt-1 line-clamp-1 text-[11px] text-[#6C8073] sm:line-clamp-2 sm:text-xs">
                     {pickLocalized(act.description, lang)}
                   </p>
                 </div>
@@ -269,31 +269,31 @@ export const HomePage: React.FC = () => {
               <Link to="/stays" className="hover:underline">{t('navStays', lang)}</Link>
             </div>
           </div>
-          <div className="no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:px-0">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
             {foodAndStays.map((svc) => (
               <Link
                 key={svc.id}
                 to={svc.type === 'food' ? '/food' : '/stays'}
-                className="flex w-[280px] shrink-0 gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#E6E0D0] transition hover:shadow-md lg:w-auto"
+                className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E6E0D0] transition hover:shadow-md sm:flex-row sm:gap-3 sm:p-3"
               >
                 <img
-                  src={getOptimizedImageUrl(svc.coverImage, { width: 320 })}
+                  src={getOptimizedImageUrl(svc.coverImage, { width: 400 })}
                   alt={pickLocalized(svc.name, lang)}
                   loading="lazy"
-                  className="h-20 w-20 shrink-0 rounded-xl object-cover"
+                  className="aspect-[16/10] w-full object-cover sm:h-20 sm:w-20 sm:shrink-0 sm:rounded-xl"
                 />
-                <div className="min-w-0 flex-1">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-[#FAF9F5] px-2 py-0.5 text-[10px] font-bold uppercase text-[#054722] ring-1 ring-[#E6E0D0]">
+                <div className="min-w-0 flex-1 p-2.5 sm:p-0">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#FAF9F5] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#054722] ring-1 ring-[#E6E0D0] sm:px-2">
                     <Utensils className="h-3 w-3 text-[#C5930B]" />
                     {svc.type === 'food' ? t('navFood', lang) : t('navStays', lang)}
                   </span>
-                  <h3 className="mt-1 truncate text-sm font-bold text-[#111E16]">
+                  <h3 className="mt-1 line-clamp-2 text-xs font-bold leading-snug text-[#111E16] sm:truncate sm:text-sm">
                     {pickLocalized(svc.name, lang)}
                   </h3>
-                  <div className="mt-1 flex items-center justify-between text-xs text-[#6C8073]">
-                    <span>{svc.priceRange}</span>
-                    <span className="inline-flex items-center gap-1 font-bold text-[#111E16]">
-                      <Star className="h-3.5 w-3.5 fill-[#F5C400] text-[#F5C400]" />
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-[#6C8073] sm:text-xs">
+                    <span className="truncate">{svc.priceRange}</span>
+                    <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-[#111E16]">
+                      <Star className="h-3 w-3 fill-[#F5C400] text-[#F5C400] sm:h-3.5 sm:w-3.5" />
                       {svc.rating.toFixed(1)}
                     </span>
                   </div>
@@ -359,14 +359,14 @@ export const HomePage: React.FC = () => {
               {lang === 'km' ? 'ស្វែងយល់តាមស្រុក-ក្រុង' : 'Explore by District'}
             </h2>
           </div>
-          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-6 lg:px-0">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {districts.map((dist) => {
               const count = destinations.filter((d) => d.districtId === dist.id).length;
               return (
                 <Link
                   key={dist.id}
                   to={`/districts/${dist.slug}`}
-                  className="group relative h-32 w-[170px] shrink-0 overflow-hidden rounded-2xl bg-[#054722] lg:w-auto"
+                  className="group relative h-28 overflow-hidden rounded-2xl bg-[#054722] sm:h-32"
                 >
                   <img
                     src={getOptimizedImageUrl(dist.coverImage, { width: 480 })}
@@ -376,7 +376,9 @@ export const HomePage: React.FC = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                   <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                    <div className="truncate text-sm font-bold">{pickLocalized(dist.name, lang)}</div>
+                    <div className="truncate text-xs font-bold sm:text-sm">
+                      {pickLocalized(dist.name, lang)}
+                    </div>
                     <div className="text-[11px] text-[#F5C400]">
                       {count} {lang === 'km' ? 'ទីកន្លែង' : 'places'}
                     </div>
@@ -398,7 +400,7 @@ export const HomePage: React.FC = () => {
               {t('seeAll', lang)} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {recent.map((dest) => (
               <DestinationCard key={dest.id} destination={dest} />
             ))}

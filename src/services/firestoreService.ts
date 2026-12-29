@@ -60,22 +60,22 @@ export async function fetchPublicCatalog() {
         getDocs(query(collection(db, 'visitorPhotos'), where('status', '==', 'approved'))),
       ]);
 
-    const destinations = destSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Destination);
-    const activities = actSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Activity);
-    const subLocations = subSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as SubLocation);
+    const destinations = destSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Destination);
+    const activities = actSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Activity);
+    const subLocations = subSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as SubLocation);
     const categories = catSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }) as Category)
+      .map((d) => ({ ...d.data(), id: d.id }) as Category)
       .sort((a, b) => (a.order || 0) - (b.order || 0));
-    const districts = distSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as District);
-    const services = svcSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as ServiceItem);
-    const itineraries = itinSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Itinerary);
-    const visitorPhotos = photoSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as VisitorPhoto);
+    const districts = distSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as District);
+    const services = svcSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as ServiceItem);
+    const itineraries = itinSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Itinerary);
+    const visitorPhotos = photoSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as VisitorPhoto);
 
     let analytics: PlatformAnalytics = SEED_ANALYTICS;
     try {
       const anSnap = await getDoc(doc(db, 'analytics', 'overview'));
       if (anSnap.exists()) {
-        analytics = { id: anSnap.id, ...anSnap.data() } as PlatformAnalytics;
+        analytics = { ...anSnap.data(), id: anSnap.id } as PlatformAnalytics;
       }
     } catch {
       // Analytics doc may not exist yet
@@ -140,22 +140,94 @@ export async function fetchAllAdminCatalog() {
     ]);
 
     return {
-      destinations: destSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Destination),
-      activities: actSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Activity),
-      subLocations: subSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as SubLocation),
+      destinations: destSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Destination),
+      activities: actSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Activity),
+      subLocations: subSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as SubLocation),
       categories: catSnap.docs
-        .map((d) => ({ id: d.id, ...d.data() }) as Category)
+        .map((d) => ({ ...d.data(), id: d.id }) as Category)
         .sort((a, b) => (a.order || 0) - (b.order || 0)),
-      districts: distSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as District),
-      services: svcSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as ServiceItem),
-      itineraries: itinSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Itinerary),
-      reviews: revSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Review),
-      visitorPhotos: photoSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as VisitorPhoto),
-      reports: repSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as ContentReport),
-      users: userSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as UserProfile),
+      districts: distSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as District),
+      services: svcSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as ServiceItem),
+      itineraries: itinSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Itinerary),
+      reviews: revSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Review),
+      visitorPhotos: photoSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as VisitorPhoto),
+      reports: repSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as ContentReport),
+      users: userSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as UserProfile),
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'admin_catalog');
+  }
+}
+
+export async function seedMissingBattambangData(): Promise<number> {
+  try {
+    const existing = await fetchAllAdminCatalog();
+    const existingDestIds = new Set(existing.destinations.map((d) => d.id));
+    const existingActIds = new Set(existing.activities.map((a) => a.id));
+    const existingSubIds = new Set(existing.subLocations.map((s) => s.id));
+    const existingCatIds = new Set(existing.categories.map((c) => c.id));
+    const existingDistIds = new Set(existing.districts.map((d) => d.id));
+    const existingSvcIds = new Set(existing.services.map((s) => s.id));
+    const existingItinIds = new Set(existing.itineraries.map((i) => i.id));
+
+    const batch = writeBatch(db);
+    let addedCount = 0;
+
+    for (const c of SEED_CATEGORIES) {
+      if (!existingCatIds.has(c.id)) {
+        batch.set(doc(db, 'categories', c.id), c);
+        addedCount++;
+      }
+    }
+    for (const d of SEED_DISTRICTS) {
+      if (!existingDistIds.has(d.id)) {
+        batch.set(doc(db, 'districts', d.id), d);
+        addedCount++;
+      }
+    }
+    for (const dest of SEED_DESTINATIONS) {
+      if (!existingDestIds.has(dest.id)) {
+        batch.set(doc(db, 'destinations', dest.id), dest);
+        addedCount++;
+      }
+    }
+    for (const act of SEED_ACTIVITIES) {
+      if (!existingActIds.has(act.id)) {
+        batch.set(doc(db, 'activities', act.id), act);
+        addedCount++;
+      }
+    }
+    for (const sub of SEED_SUBLOCATIONS) {
+      if (!existingSubIds.has(sub.id)) {
+        batch.set(doc(db, 'subLocations', sub.id), sub);
+        addedCount++;
+      }
+    }
+    for (const svc of SEED_SERVICES) {
+      if (!existingSvcIds.has(svc.id)) {
+        batch.set(doc(db, 'services', svc.id), svc);
+        addedCount++;
+      }
+    }
+    for (const itin of SEED_ITINERARIES) {
+      if (!existingItinIds.has(itin.id)) {
+        batch.set(doc(db, 'itineraries', itin.id), itin);
+        addedCount++;
+      }
+    }
+
+    const anSnap = await getDoc(doc(db, 'analytics', 'overview'));
+    if (!anSnap.exists()) {
+      batch.set(doc(db, 'analytics', 'overview'), SEED_ANALYTICS);
+      addedCount++;
+    }
+
+    if (addedCount > 0) {
+      await batch.commit();
+    }
+    return addedCount;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'seed_missing_battambang');
   }
 }
 

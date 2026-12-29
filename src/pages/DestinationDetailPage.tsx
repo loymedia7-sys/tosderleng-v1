@@ -1079,7 +1079,7 @@ export const DestinationDetailPage: React.FC = () => {
       {/* Related Nearby Destinations */}
       <section className="mx-auto max-w-7xl px-4 pb-28 lg:px-6 lg:pb-12">
         <h2 className="mb-4 text-xl font-extrabold text-[#111E16]">{t('relatedPlaces', lang)}</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {relatedPlaces.map(({ dest, distKm }) => (
             <DestinationCard key={dest.id} destination={dest} distanceKm={distKm} />
           ))}
