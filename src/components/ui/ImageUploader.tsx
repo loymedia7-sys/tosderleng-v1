@@ -40,6 +40,8 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     }
   };
 
+  const isKm = typeof document !== 'undefined' && document.documentElement.lang === 'km';
+
   return (
     <div>
       <input
@@ -56,14 +58,14 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#054722]/20 bg-[#F2F9F4] px-4 py-2 text-sm font-semibold text-[#054722] transition hover:bg-[#E5F3EA] disabled:opacity-60"
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#054722]/20 bg-[#F2F9F4] px-3.5 py-2 text-xs font-bold text-[#054722] transition hover:bg-[#E5F3EA] disabled:opacity-60"
         >
           {uploading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <ImagePlus className="h-4 w-4" />
           )}
-          <span>{uploading ? 'Uploading...' : label}</span>
+          <span>{uploading ? (isKm ? 'កំពុងបង្ហោះ...' : 'Uploading...') : label}</span>
         </button>
       ) : (
         <button
@@ -78,9 +80,11 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             <Upload className="h-7 w-7 text-[#054722]" />
           )}
           <span className="text-sm font-semibold text-[#111E16]">
-            {uploading ? 'Uploading photo...' : label}
+            {uploading ? (isKm ? 'កំពុងបង្ហោះរូបភាព...' : 'Uploading photo...') : label}
           </span>
-          <span className="text-xs text-[#6C8073]">JPG, PNG, WebP or AVIF • max 10 MB</span>
+          <span className="text-xs text-[#6C8073]">
+            {isKm ? 'JPG, PNG, WebP ឬ AVIF • អតិបរមា 10 MB' : 'JPG, PNG, WebP or AVIF • max 10 MB'}
+          </span>
         </button>
       )}
 

@@ -13,7 +13,8 @@ import { getOptimizedImageUrl } from '../../lib/cloudinary';
 import type { Destination } from '../../types';
 
 export const AdminDestinationsPage: React.FC = () => {
-  const { refreshCatalog, showToast } = useApp();
+  const { lang, refreshCatalog, showToast } = useApp();
+  const isKm = lang === 'km';
   const [items, setItems] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -29,7 +30,11 @@ export const AdminDestinationsPage: React.FC = () => {
         if (added > 0) {
           data = await fetchAllAdminCatalog();
           await refreshCatalog();
-          showToast(`Imported all ${data.destinations.length} web places into Firestore!`);
+          showToast(
+            isKm
+              ? `បានបញ្ចូលទីកន្លែងទាំង ${data.destinations.length} ទៅក្នុង Firestore!`
+              : `Imported all ${data.destinations.length} web places into Firestore!`
+          );
         }
       }
       setItems(data.destinations);
@@ -50,7 +55,11 @@ export const AdminDestinationsPage: React.FC = () => {
       await refreshCatalog();
       showToast(
         added > 0
-          ? `Synced ${added} missing web items into Admin Firestore!`
+          ? isKm
+            ? `បានធ្វើសមកាលកម្មទិន្នន័យចំនួន ${added} ទៅក្នុង Admin!`
+            : `Synced ${added} missing web items into Admin Firestore!`
+          : isKm
+          ? 'ទីកន្លែងទាំងអស់មាននៅក្នុង Admin រួចហើយ!'
           : 'All web places are already stored in Admin Firestore!'
       );
     } finally {
@@ -76,19 +85,37 @@ export const AdminDestinationsPage: React.FC = () => {
     );
     await load(false);
     await refreshCatalog();
-    showToast(`Destination ${nextStatus}`);
+    showToast(
+      isKm
+        ? nextStatus === 'published'
+          ? 'បានបោះពុម្ពទីកន្លែង!'
+          : 'បានប្តូរទៅជាព្រាង'
+        : `Destination ${nextStatus}`
+    );
   };
 
   const handleDelete = async (dest: Destination) => {
-    if (!window.confirm(`Delete "${dest.name.en}" permanently?`)) return;
+    const label = isKm ? dest.name.km || dest.name.en : dest.name.en;
+    if (
+      !window.confirm(
+        isKm ? `តើអ្នកចង់លុប "${label}" ជាអចិន្ត្រៃយ៍មែនទេ?` : `Delete "${dest.name.en}" permanently?`
+      )
+    )
+      return;
     await adminDeleteDoc('destinations', dest.id);
     await load(false);
     await refreshCatalog();
-    showToast('Destination deleted');
+    showToast(isKm ? 'បានលុបទីកន្លែង' : 'Destination deleted');
   };
 
   return (
-    <AdminLayout title={`Manage Destinations (${items.length})`}>
+    <AdminLayout
+      title={
+        isKm
+          ? `គ្រប់គ្រងតំបន់ទេសចរណ៍ (${items.length})`
+          : `Manage Destinations (${items.length})`
+      }
+    >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-1 flex-wrap gap-2">
@@ -98,7 +125,7 @@ export const AdminDestinationsPage: React.FC = () => {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search destinations..."
+                placeholder={isKm ? 'ស្វែងរកតំបន់ទេសចរណ៍...' : 'Search destinations...'}
                 className="h-11 w-full rounded-xl bg-white pl-9 pr-3 text-sm ring-1 ring-[#E6E0D0]"
               />
             </div>
@@ -107,9 +134,9 @@ export const AdminDestinationsPage: React.FC = () => {
               onChange={(e) => setStatusFilter(e.target.value as 'all' | 'published' | 'draft')}
               className="h-11 rounded-xl bg-white px-3 text-xs font-bold ring-1 ring-[#E6E0D0]"
             >
-              <option value="all">All Status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="all">{isKm ? 'ស្ថានភាពទាំងអស់' : 'All Status'}</option>
+              <option value="published">{isKm ? 'បានបោះពុម្ព' : 'Published'}</option>
+              <option value="draft">{isKm ? 'ព្រាង' : 'Draft'}</option>
             </select>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -120,13 +147,20 @@ export const AdminDestinationsPage: React.FC = () => {
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-bold text-[#054722] ring-1 ring-[#054722]/25 hover:bg-[#E5F3EA] disabled:opacity-50"
             >
               <Database className="h-4 w-4" />
-              {syncing ? 'Syncing...' : 'Sync Web Places'}
+              {syncing
+                ? isKm
+                  ? 'កំពុងធ្វើសមកាលកម្ម...'
+                  : 'Syncing...'
+                : isKm
+                ? 'ធ្វើសមកាលកម្មទីកន្លែង'
+                : 'Sync Web Places'}
             </button>
             <Link
               to="/admin/destinations/new"
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#054722] px-4 text-xs font-bold text-white"
             >
-              <Plus className="h-4 w-4 text-[#F5C400]" /> Add Destination
+              <Plus className="h-4 w-4 text-[#F5C400]" />
+              {isKm ? 'បន្ថែមទីកន្លែងថ្មី' : 'Add Destination'}
             </Link>
           </div>
         </div>
@@ -141,13 +175,13 @@ export const AdminDestinationsPage: React.FC = () => {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E6E0D0] bg-[#FAF9F5] text-[11px] uppercase text-[#6C8073]">
+                <thead className="border-b border-[#E6E0D0] bg-[#FAF9F5] text-[11px] text-[#6C8073]">
                   <tr>
-                    <th className="px-4 py-3">Destination</th>
-                    <th className="px-4 py-3">District / Category</th>
-                    <th className="px-4 py-3">Rating</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">{isKm ? 'តំបន់ទេសចរណ៍' : 'Destination'}</th>
+                    <th className="px-4 py-3">{isKm ? 'ស្រុក / ប្រភេទ' : 'District / Category'}</th>
+                    <th className="px-4 py-3">{isKm ? 'ពិន្ទុ' : 'Rating'}</th>
+                    <th className="px-4 py-3">{isKm ? 'ស្ថានភាព' : 'Status'}</th>
+                    <th className="px-4 py-3 text-right">{isKm ? 'សកម្មភាព' : 'Actions'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F2EFE6]">
@@ -161,8 +195,12 @@ export const AdminDestinationsPage: React.FC = () => {
                             className="h-11 w-14 shrink-0 rounded-lg object-cover"
                           />
                           <div>
-                            <div className="font-bold text-[#111E16]">{d.name.en}</div>
-                            <div className="text-[#6C8073]">{d.name.km}</div>
+                            <div className="font-bold text-[#111E16]">
+                              {isKm ? d.name.km || d.name.en : d.name.en}
+                            </div>
+                            <div className="text-[#6C8073]">
+                              {isKm ? d.name.en : d.name.km}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -177,13 +215,17 @@ export const AdminDestinationsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => togglePublish(d)}
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
                             d.status === 'published'
                               ? 'bg-emerald-100 text-emerald-900'
                               : 'bg-amber-100 text-amber-900'
                           }`}
                         >
-                          {d.status}
+                          {isKm
+                            ? d.status === 'published'
+                              ? 'បានបោះពុម្ព'
+                              : 'ព្រាង'
+                            : d.status.toUpperCase()}
                         </button>
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -192,14 +234,14 @@ export const AdminDestinationsPage: React.FC = () => {
                             to={`/places/${d.slug}`}
                             target="_blank"
                             className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FAF9F5] text-[#43564A] ring-1 ring-[#E6E0D0]"
-                            title="Preview"
+                            title={isKm ? 'មើលជាមុន' : 'Preview'}
                           >
                             <ExternalLink className="h-4 w-4" />
                           </Link>
                           <Link
                             to={`/admin/destinations/${d.id}/edit`}
                             className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
-                            title="Edit"
+                            title={isKm ? 'កែសម្រួល' : 'Edit'}
                           >
                             <Edit3 className="h-4 w-4" />
                           </Link>
@@ -207,7 +249,7 @@ export const AdminDestinationsPage: React.FC = () => {
                             type="button"
                             onClick={() => handleDelete(d)}
                             className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                            title="Delete"
+                            title={isKm ? 'លុប' : 'Delete'}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

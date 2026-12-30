@@ -552,12 +552,18 @@ export const DestinationDetailPage: React.FC = () => {
                     className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-[#FAF9F5] ring-1 ring-[#E6E0D0] transition hover:ring-[#054722]"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E5F3EA]">
-                      <img
-                        src={getOptimizedImageUrl(act.coverImage, { width: 480 })}
-                        alt={pickLocalized(act.name, lang)}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
+                      {act.coverImage ? (
+                        <img
+                          src={getOptimizedImageUrl(act.coverImage, { width: 480 })}
+                          alt={pickLocalized(act.name, lang)}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[#054722]/40">
+                          <ImageIcon className="h-7 w-7" />
+                        </div>
+                      )}
                       <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:bottom-2 sm:right-2 sm:text-[11px]">
                         <Clock className="h-3 w-3 text-[#F5C400]" />
                         {act.durationMinutes} {t('minutes', lang)}

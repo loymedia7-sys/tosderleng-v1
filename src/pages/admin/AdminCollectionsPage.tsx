@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Database, Edit3, Plus, Save, Trash2, X } from 'lucide-react';
+import { Check, Database, Edit3, Image as ImageIcon, Plus, Save, Trash2, X } from 'lucide-react';
 import { AdminLayout } from './AdminLayout';
 import { useApp } from '../../contexts/AppContext';
 import { ImageUploader } from '../../components/ui/ImageUploader';
@@ -46,7 +46,8 @@ type AdminSection =
   | 'settings';
 
 export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ section }) => {
-  const { siteSettings, refreshCatalog, showToast } = useApp();
+  const { lang, siteSettings, refreshCatalog, showToast } = useApp();
+  const isKm = lang === 'km';
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [heroImage, setHeroImage] = useState(siteSettings.heroImage);
@@ -96,6 +97,8 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
   const [descKm, setDescKm] = useState('');
   const [parentId, setParentId] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
+  const [subImages, setSubImages] = useState<string[]>([]);
+  const [subImageUrlInput, setSubImageUrlInput] = useState('');
   const [address, setAddress] = useState('');
   const [priceRange, setPriceRange] = useState('');
   const [contact, setContact] = useState('');
@@ -129,18 +132,18 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
     load(true);
   }, [section]);
 
-  const titles: Record<AdminSection, string> = {
-    activities: 'Activities Management',
-    'sub-locations': 'Sub-Locations Management',
-    categories: 'Categories Management',
-    districts: 'Districts Management',
-    food: 'Food & Restaurants Management',
-    accommodations: 'Accommodation Management',
-    itineraries: 'Itineraries Management',
-    reviews: 'Reviews & Reports Moderation',
-    gallery: 'Photo Gallery & Visitor Photos',
-    users: 'Users & Roles Management',
-    settings: 'Platform Settings',
+  const titles: Record<AdminSection, { km: string; en: string }> = {
+    activities: { km: 'គ្រប់គ្រងសកម្មភាពគួរធ្វើ', en: 'Activities Management' },
+    'sub-locations': { km: 'គ្រប់គ្រងទីកន្លែងតូចៗនៅខាងក្នុង', en: 'Sub-Locations Management' },
+    categories: { km: 'គ្រប់គ្រងប្រភេទទីកន្លែង', en: 'Categories Management' },
+    districts: { km: 'គ្រប់គ្រងស្រុក / ក្រុង', en: 'Districts Management' },
+    food: { km: 'គ្រប់គ្រងអាហារ និងភោជនីយដ្ឋាន', en: 'Food & Restaurants Management' },
+    accommodations: { km: 'គ្រប់គ្រងកន្លែងស្នាក់នៅ', en: 'Accommodation Management' },
+    itineraries: { km: 'គ្រប់គ្រងផែនការដំណើរកម្សាន្ត', en: 'Itineraries Management' },
+    reviews: { km: 'ត្រួតពិនិត្យមតិ និងរបាយការណ៍', en: 'Reviews & Reports Moderation' },
+    gallery: { km: 'កម្រងរូបភាព និងរូបភាពភ្ញៀវ', en: 'Photo Gallery & Visitor Photos' },
+    users: { km: 'គ្រប់គ្រងអ្នកប្រើប្រាស់ និងតួនាទី', en: 'Users & Roles Management' },
+    settings: { km: 'ការកំណត់ប្រព័ន្ធ', en: 'Platform Settings' },
   };
 
   const resetForm = () => {
@@ -150,6 +153,8 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
     setDescEn('');
     setDescKm('');
     setCoverUrl('');
+    setSubImages([]);
+    setSubImageUrlInput('');
     setAddress('');
     setPriceRange('');
     setContact('');
@@ -182,6 +187,8 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
     setDescEn(s.description.en);
     setDescKm(s.description.km);
     setParentId(s.destinationId);
+    setSubImages(s.images || []);
+    setSubImageUrlInput('');
     setCoverUrl(s.images?.[0] || '');
     setDistanceMeters(String(s.distanceMeters ?? 200));
     setLat(String(s.location.latitude));
@@ -225,16 +232,42 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleQuickActivityPhoto = async (act: Activity, imageUrl: string) => {
+    await adminSaveDoc('activities', { ...act, coverImage: imageUrl }, act.id);
+    await load(false);
+    await refreshCatalog();
+    if (editingId === act.id) setCoverUrl(imageUrl);
+    showToast(isKm ? 'បានប្ដូររូបភាពសកម្មភាពគួរធ្វើ!' : 'Activity photo updated!');
+  };
+
+  const handleQuickSubLocationPhoto = async (sub: SubLocation, uploadedUrls: string[]) => {
+    if (uploadedUrls.length === 0) return;
+    const nextImages = [
+      ...uploadedUrls,
+      ...(sub.images || []).filter((u) => !uploadedUrls.includes(u)),
+    ].slice(0, 20);
+    await adminSaveDoc('subLocations', { ...sub, images: nextImages }, sub.id);
+    await load(false);
+    await refreshCatalog();
+    if (editingId === sub.id) setSubImages(nextImages);
+    showToast(isKm ? 'បានបង្ហោះរូបភាពទីកន្លែងតូចៗ!' : 'Sub-location photo updated!');
+  };
+
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nameEn.trim() && !nameKm.trim()) return;
+    if (!nameEn.trim() && !nameKm.trim()) {
+      showToast(isKm ? 'សូមបញ្ចូលឈ្មោះជាភាសាខ្មែរ ឬអង់គ្លេស' : 'Please enter a name');
+      return;
+    }
     const baseSlug =
-      (nameEn || nameKm)
+      nameEn
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '') || `item-${Date.now().toString(36)}`;
     const parsedLat = Number(lat) || BATTAMBANG_CENTER.latitude;
     const parsedLng = Number(lng) || BATTAMBANG_CENTER.longitude;
+    const resolvedEn = nameEn.trim() || nameKm.trim();
+    const resolvedKm = nameKm.trim() || nameEn.trim();
 
     if (section === 'activities') {
       const existing = editingId ? data.activities.find((x) => x.id === editingId) : undefined;
@@ -245,13 +278,13 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
           id: docId,
           destinationId: parentId || data.destinations[0]?.id || 'phnom-sampeau',
           slug: existing?.slug || baseSlug,
-          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          name: { en: resolvedEn, km: resolvedKm },
           description: {
-            en: descEn.trim() || nameEn.trim(),
-            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+            en: descEn.trim() || resolvedEn,
+            km: descKm.trim() || descEn.trim() || resolvedKm,
           },
           coverImage:
-            coverUrl ||
+            coverUrl.trim() ||
             existing?.coverImage ||
             'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=1000&q=80',
           category: existing?.category || 'nature',
@@ -264,17 +297,23 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
     } else if (section === 'sub-locations') {
       const existing = editingId ? data.subLocations.find((x) => x.id === editingId) : undefined;
       const docId = editingId || `sub-${baseSlug}`;
+      const cleanedImages = subImages.filter(Boolean).slice(0, 20);
       await adminSaveDoc(
         'subLocations',
         {
           id: docId,
           destinationId: parentId || data.destinations[0]?.id || 'phnom-sampeau',
-          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          name: { en: resolvedEn, km: resolvedKm },
           description: {
-            en: descEn.trim() || nameEn.trim(),
-            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+            en: descEn.trim() || resolvedEn,
+            km: descKm.trim() || descEn.trim() || resolvedKm,
           },
-          images: coverUrl ? [coverUrl] : existing?.images || [],
+          images:
+            cleanedImages.length > 0
+              ? cleanedImages
+              : coverUrl.trim()
+              ? [coverUrl.trim()]
+              : existing?.images || [],
           location: { latitude: parsedLat, longitude: parsedLng },
           distanceMeters: Number(distanceMeters) || 200,
           categoryId: existing?.categoryId || 'nature',
@@ -290,7 +329,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
         {
           id: docId,
           slug: existing?.slug || baseSlug,
-          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          name: { en: resolvedEn, km: resolvedKm },
           icon: existing?.icon || 'Compass',
           color: color || '#054722',
           order: existing?.order || data.categories.length + 1,
@@ -305,13 +344,13 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
         {
           id: docId,
           slug: existing?.slug || baseSlug,
-          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          name: { en: resolvedEn, km: resolvedKm },
           description: {
-            en: descEn.trim() || nameEn.trim(),
-            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+            en: descEn.trim() || resolvedEn,
+            km: descKm.trim() || descEn.trim() || resolvedKm,
           },
           coverImage:
-            coverUrl ||
+            coverUrl.trim() ||
             existing?.coverImage ||
             'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1000&q=80',
           center: { latitude: parsedLat, longitude: parsedLng },
@@ -327,13 +366,13 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
         {
           id: docId,
           type: svcType,
-          name: { en: nameEn.trim(), km: nameKm.trim() || nameEn.trim() },
+          name: { en: resolvedEn, km: resolvedKm },
           description: {
-            en: descEn.trim() || nameEn.trim(),
-            km: descKm.trim() || descEn.trim() || nameKm.trim(),
+            en: descEn.trim() || resolvedEn,
+            km: descKm.trim() || descEn.trim() || resolvedKm,
           },
           coverImage:
-            coverUrl ||
+            coverUrl.trim() ||
             existing?.coverImage ||
             'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80',
           address: address.trim() || 'Battambang City',
@@ -353,20 +392,28 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
     resetForm();
     await load(false);
     await refreshCatalog();
-    showToast(editingId ? 'Updated successfully!' : 'Created successfully!');
+    showToast(
+      editingId
+        ? isKm
+          ? 'បានកែប្រែដោយជោគជ័យ!'
+          : 'Updated successfully!'
+        : isKm
+        ? 'បានបង្កើតដោយជោគជ័យ!'
+        : 'Created successfully!'
+    );
   };
 
   const handleDelete = async (collectionName: string, docId: string) => {
-    if (!window.confirm('Delete this item?')) return;
+    if (!window.confirm(isKm ? 'តើអ្នកចង់លុបធាតុនេះមែនទេ?' : 'Delete this item?')) return;
     await adminDeleteDoc(collectionName, docId);
     if (editingId === docId) resetForm();
     await load(false);
     await refreshCatalog();
-    showToast('Deleted');
+    showToast(isKm ? 'បានលុប' : 'Deleted');
   };
 
   return (
-    <AdminLayout title={titles[section]}>
+    <AdminLayout title={titles[section][lang]}>
       {loading ? (
         <div className="h-48 animate-pulse rounded-2xl bg-white ring-1 ring-[#E6E0D0]" />
       ) : (
@@ -380,8 +427,14 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
               className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wide text-[#054722]">
-                  {editingId ? `Editing: ${editingId}` : 'Add New Item'}
+                <span className="text-xs font-extrabold tracking-wide text-[#054722]">
+                  {editingId
+                    ? isKm
+                      ? `កំពុងកែសម្រួល៖ ${editingId}`
+                      : `Editing: ${editingId}`
+                    : isKm
+                    ? 'បន្ថែមធាតុថ្មី'
+                    : 'Add New Item'}
                 </span>
                 {editingId && (
                   <button
@@ -389,7 +442,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                     onClick={resetForm}
                     className="text-xs font-bold text-rose-600 hover:underline"
                   >
-                    Cancel Edit
+                    {isKm ? 'បោះបង់ការកែប្រែ' : 'Cancel Edit'}
                   </button>
                 )}
               </div>
@@ -397,17 +450,16 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
               <div className="grid gap-3 sm:grid-cols-3">
                 <input
                   type="text"
-                  required
-                  placeholder="Name (English)"
-                  value={nameEn}
-                  onChange={(e) => setNameEn(e.target.value)}
+                  placeholder={isKm ? 'ឈ្មោះ (ខ្មែរ)' : 'Name (Khmer)'}
+                  value={nameKm}
+                  onChange={(e) => setNameKm(e.target.value)}
                   className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                 />
                 <input
                   type="text"
-                  placeholder="Name (Khmer)"
-                  value={nameKm}
-                  onChange={(e) => setNameKm(e.target.value)}
+                  placeholder={isKm ? 'ឈ្មោះ (អង់គ្លេស)' : 'Name (English)'}
+                  value={nameEn}
+                  onChange={(e) => setNameEn(e.target.value)}
                   className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                 />
                 {(section === 'activities' || section === 'sub-locations') && (
@@ -418,14 +470,14 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                   >
                     {data.destinations.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name.en}
+                        {isKm ? `${d.name.km || d.name.en} (${d.name.en})` : d.name.en}
                       </option>
                     ))}
                   </select>
                 )}
                 {section === 'categories' && (
                   <label className="flex h-10 items-center gap-2 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]">
-                    <span>Color</span>
+                    <span>{isKm ? 'ពណ៌' : 'Color'}</span>
                     <input
                       type="color"
                       value={color}
@@ -437,7 +489,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                 {section === 'activities' && (
                   <input
                     type="number"
-                    placeholder="Duration (minutes)"
+                    placeholder={isKm ? 'រយៈពេល (នាទី)' : 'Duration (minutes)'}
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(e.target.value)}
                     className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
@@ -446,7 +498,7 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                 {section === 'sub-locations' && (
                   <input
                     type="number"
-                    placeholder="Distance from main pin (m)"
+                    placeholder={isKm ? 'ចម្ងាយពីចំណុចកណ្តាល (ម៉ែត្រ)' : 'Distance from main pin (m)'}
                     value={distanceMeters}
                     onChange={(e) => setDistanceMeters(e.target.value)}
                     className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
@@ -456,28 +508,28 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                   <>
                     <input
                       type="text"
-                      placeholder="Address"
+                      placeholder={isKm ? 'អាសយដ្ឋាន' : 'Address'}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                     />
                     <input
                       type="text"
-                      placeholder="Price range (e.g. $5 - $15)"
+                      placeholder={isKm ? 'តម្លៃ (ឧ. $5 - $15)' : 'Price range (e.g. $5 - $15)'}
                       value={priceRange}
                       onChange={(e) => setPriceRange(e.target.value)}
                       className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                     />
                     <input
                       type="text"
-                      placeholder="Opening hours"
+                      placeholder={isKm ? 'ម៉ោងបើកដំណើរការ' : 'Opening hours'}
                       value={openingHours}
                       onChange={(e) => setOpeningHours(e.target.value)}
                       className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                     />
                     <input
                       type="text"
-                      placeholder="Phone / contact"
+                      placeholder={isKm ? 'លេខទូរស័ព្ទ / ទំនាក់ទំនង' : 'Phone / contact'}
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
                       className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
@@ -488,16 +540,16 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                   <>
                     <input
                       type="text"
-                      placeholder="Description (English)"
-                      value={descEn}
-                      onChange={(e) => setDescEn(e.target.value)}
+                      placeholder={isKm ? 'ការពិពណ៌នា (ខ្មែរ)' : 'Description (Khmer)'}
+                      value={descKm}
+                      onChange={(e) => setDescKm(e.target.value)}
                       className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                     />
                     <input
                       type="text"
-                      placeholder="Description (Khmer)"
-                      value={descKm}
-                      onChange={(e) => setDescKm(e.target.value)}
+                      placeholder={isKm ? 'ការពិពណ៌នា (អង់គ្លេស)' : 'Description (English)'}
+                      value={descEn}
+                      onChange={(e) => setDescEn(e.target.value)}
                       className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                     />
                     <input
@@ -516,29 +568,182 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
                       onChange={(e) => setLng(e.target.value)}
                       className="h-10 rounded-xl bg-[#FAF9F5] px-3 text-xs ring-1 ring-[#E6E0D0]"
                     />
-                    <ImageUploader
-                      folder={`tosderleng/${
-                        section === 'food' || section === 'accommodations'
-                          ? 'services'
-                          : 'destinations'
-                      }`}
-                      label={coverUrl ? 'Image Ready ✓' : 'Upload Photo'}
-                      compact
-                      onUploaded={(urls) => setCoverUrl(urls[0])}
-                    />
                   </>
                 )}
+              </div>
+
+              {/* Image Upload & Preview Section */}
+              {section === 'sub-locations' && (
+                <div className="space-y-2.5 rounded-xl bg-[#FAF9F5] p-3 ring-1 ring-[#E6E0D0]">
+                  <div className="text-xs font-bold text-[#111E16]">
+                    {isKm
+                      ? `រូបភាពទីកន្លែងតូចៗនៅខាងក្នុង (${subImages.length})`
+                      : `Sub-Location Images (${subImages.length})`}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ImageUploader
+                      folder="tosderleng/sublocations"
+                      label={isKm ? 'បង្ហោះរូបភាព (Upload)' : 'Upload Photos'}
+                      multiple
+                      compact
+                      onUploaded={(urls) => {
+                        setSubImages((prev) => [...prev, ...urls].slice(0, 20));
+                        showToast(isKm ? 'បានបង្ហោះរូបភាពរួចរាល់!' : 'Photos uploaded!');
+                      }}
+                    />
+                    <input
+                      type="url"
+                      placeholder={
+                        isKm ? 'ឬបិទភ្ជាប់តំណរូបភាព (URL)...' : 'Or paste image URL...'
+                      }
+                      value={subImageUrlInput}
+                      onChange={(e) => setSubImageUrlInput(e.target.value)}
+                      className="h-10 min-w-[180px] flex-1 rounded-xl bg-white px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = subImageUrlInput.trim();
+                        if (!url) return;
+                        setSubImages((prev) => [...prev, url].slice(0, 20));
+                        setSubImageUrlInput('');
+                      }}
+                      className="h-10 rounded-xl bg-[#E5F3EA] px-3 text-xs font-bold text-[#054722]"
+                    >
+                      {isKm ? '+ បន្ថែម URL' : '+ Add URL'}
+                    </button>
+                  </div>
+                  {subImages.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-4">
+                      {subImages.map((imgUrl, idx) => (
+                        <div
+                          key={`${imgUrl}-${idx}`}
+                          className="relative overflow-hidden rounded-xl bg-white ring-1 ring-[#E6E0D0]"
+                        >
+                          <img
+                            src={getOptimizedImageUrl(imgUrl, { width: 320 })}
+                            alt={`Sub-location ${idx + 1}`}
+                            className="h-24 w-full object-cover"
+                          />
+                          {idx === 0 && (
+                            <span className="absolute left-1.5 top-1.5 rounded-full bg-[#054722] px-2 py-0.5 text-[10px] font-bold text-[#F5C400]">
+                              {isKm ? 'រូបគម្រប' : 'Cover'}
+                            </span>
+                          )}
+                          <div className="flex items-center justify-between gap-1 p-1.5">
+                            {idx > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSubImages((prev) => [
+                                    imgUrl,
+                                    ...prev.filter((_, i) => i !== idx),
+                                  ])
+                                }
+                                className="rounded-lg bg-[#E5F3EA] px-2 py-1 text-[10px] font-bold text-[#054722]"
+                              >
+                                {isKm ? 'ដាក់ជាគម្រប' : 'Set Cover'}
+                              </button>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-[#6C8073]">#1</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSubImages((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                              title={isKm ? 'លុបរូប' : 'Remove'}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {section !== 'categories' && section !== 'sub-locations' && (
+                <div className="space-y-2 rounded-xl bg-[#FAF9F5] p-3 ring-1 ring-[#E6E0D0]">
+                  <div className="text-xs font-bold text-[#111E16]">
+                    {section === 'activities'
+                      ? isKm
+                        ? 'រូបភាពសកម្មភាពគួរធ្វើ'
+                        : 'Activity Image'
+                      : isKm
+                      ? 'រូបភាពគម្រប'
+                      : 'Cover Photo'}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ImageUploader
+                      folder={
+                        section === 'activities'
+                          ? 'tosderleng/activities'
+                          : section === 'food' || section === 'accommodations'
+                          ? 'tosderleng/services'
+                          : 'tosderleng/destinations'
+                      }
+                      label={
+                        coverUrl
+                          ? isKm
+                            ? 'ប្ដូររូបភាព'
+                            : 'Change Photo'
+                          : isKm
+                          ? 'បង្ហោះរូបភាព (Upload)'
+                          : 'Upload Photo'
+                      }
+                      compact
+                      onUploaded={(urls) => {
+                        if (urls[0]) {
+                          setCoverUrl(urls[0]);
+                          showToast(isKm ? 'បានបង្ហោះរូបភាពរួចរាល់!' : 'Image uploaded!');
+                        }
+                      }}
+                    />
+                    <input
+                      type="url"
+                      placeholder="https://res.cloudinary.com/..."
+                      value={coverUrl}
+                      onChange={(e) => setCoverUrl(e.target.value)}
+                      className="h-10 min-w-[200px] flex-1 rounded-xl bg-white px-3 text-xs ring-1 ring-[#E6E0D0]"
+                    />
+                    {coverUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setCoverUrl('')}
+                        className="inline-flex h-10 items-center gap-1 rounded-xl bg-rose-50 px-3 text-xs font-bold text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {isKm ? 'ដករូបចេញ' : 'Clear'}
+                      </button>
+                    )}
+                  </div>
+                  {coverUrl && (
+                    <img
+                      src={getOptimizedImageUrl(coverUrl, { width: 480 })}
+                      alt="Cover preview"
+                      className="mt-2 h-32 w-52 rounded-xl object-cover ring-1 ring-[#E6E0D0]"
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#054722] text-xs font-bold text-white"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#054722] px-5 text-xs font-bold text-white"
                 >
                   {editingId ? (
                     <>
-                      <Save className="h-4 w-4 text-[#F5C400]" /> Save Changes
+                      <Save className="h-4 w-4 text-[#F5C400]" />
+                      {isKm ? 'រក្សាទុកការកែប្រែ' : 'Save Changes'}
                     </>
                   ) : (
                     <>
-                      <Plus className="h-4 w-4 text-[#F5C400]" /> Create Item
+                      <Plus className="h-4 w-4 text-[#F5C400]" />
+                      {isKm ? 'បង្កើតធាតុថ្មី' : 'Create Item'}
                     </>
                   )}
                 </button>
@@ -546,75 +751,135 @@ export const AdminCollectionsPage: React.FC<{ section: AdminSection }> = ({ sect
             </form>
           )}
 
-          {/* Activities */}
+          {/* Activities (សកម្មភាពគួរធ្វើ) */}
           {section === 'activities' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.activities.map((a) => (
                 <div
                   key={a.id}
-                  className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                  className="flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-[#E6E0D0]"
                 >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-bold">{a.name.en}</div>
-                    <div className="truncate text-xs text-[#6C8073]">
-                      {a.name.km} • {a.destinationId}
-                    </div>
+                  <div className="relative h-36 w-full bg-[#E5F3EA]">
+                    {a.coverImage ? (
+                      <img
+                        src={getOptimizedImageUrl(a.coverImage, { width: 480 })}
+                        alt={a.name.km || a.name.en}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[#054722]/40">
+                        <ImageIcon className="h-8 w-8" />
+                      </div>
+                    )}
+                    <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white">
+                      {a.durationMinutes} {isKm ? 'នាទី' : 'min'}
+                    </span>
                   </div>
-                  <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => startEditActivity(a)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
-                      title="Edit"
-                    >
-                      <Edit3 className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete('activities', a.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                      title="Delete"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                  <div className="flex flex-1 flex-col gap-2.5 p-3.5">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold text-[#111E16]">
+                        {isKm ? a.name.km || a.name.en : a.name.en}
+                      </div>
+                      <div className="truncate text-xs text-[#6C8073]">
+                        {isKm ? a.name.en : a.name.km} • {a.destinationId}
+                      </div>
+                    </div>
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                      <ImageUploader
+                        folder="tosderleng/activities"
+                        label={isKm ? 'ប្ដូររូបភាព' : 'Upload Photo'}
+                        compact
+                        onUploaded={(urls) => {
+                          if (urls[0]) handleQuickActivityPhoto(a, urls[0]);
+                        }}
+                      />
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditActivity(a)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
+                          title={isKm ? 'កែសម្រួល' : 'Edit'}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete('activities', a.id)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                          title={isKm ? 'លុប' : 'Delete'}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Sub-Locations */}
+          {/* Sub-Locations (ទីកន្លែងតូចៗនៅខាងក្នុង) */}
           {section === 'sub-locations' && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.subLocations.map((s) => (
                 <div
                   key={s.id}
-                  className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-[#E6E0D0]"
+                  className="flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-[#E6E0D0]"
                 >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-bold">{s.name.en}</div>
-                    <div className="truncate text-xs text-[#6C8073]">
-                      {s.destinationId} • {s.location.latitude.toFixed(4)},{' '}
-                      {s.location.longitude.toFixed(4)}
-                    </div>
+                  <div className="relative h-36 w-full bg-[#E5F3EA]">
+                    {s.images?.[0] ? (
+                      <img
+                        src={getOptimizedImageUrl(s.images[0], { width: 480 })}
+                        alt={s.name.km || s.name.en}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[#054722]/40">
+                        <ImageIcon className="h-8 w-8" />
+                      </div>
+                    )}
+                    {(s.images?.length || 0) > 1 && (
+                      <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white">
+                        {s.images.length} {isKm ? 'រូប' : 'photos'}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => startEditSubLocation(s)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
-                      title="Edit"
-                    >
-                      <Edit3 className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete('subLocations', s.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
-                      title="Delete"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                  <div className="flex flex-1 flex-col gap-2.5 p-3.5">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-bold text-[#111E16]">
+                        {isKm ? s.name.km || s.name.en : s.name.en}
+                      </div>
+                      <div className="truncate text-xs text-[#6C8073]">
+                        {isKm ? s.name.en : s.name.km} • {s.destinationId}
+                      </div>
+                    </div>
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                      <ImageUploader
+                        folder="tosderleng/sublocations"
+                        label={isKm ? 'ប្ដូររូបភាព' : 'Upload Photo'}
+                        multiple
+                        compact
+                        onUploaded={(urls) => handleQuickSubLocationPhoto(s, urls)}
+                      />
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditSubLocation(s)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5F3EA] text-[#054722]"
+                          title={isKm ? 'កែសម្រួល' : 'Edit'}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete('subLocations', s.id)}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600"
+                          title={isKm ? 'លុប' : 'Delete'}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               ))}

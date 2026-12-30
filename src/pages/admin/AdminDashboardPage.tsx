@@ -36,7 +36,8 @@ import type { AuthEvent, Destination, Review, UserProfile, VisitLog } from '../.
 type ChartMetric = 'visits' | 'logins' | 'registers';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { refreshCatalog, showToast } = useApp();
+  const { lang, refreshCatalog, showToast } = useApp();
+  const isKm = lang === 'km';
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [chartMetric, setChartMetric] = useState<ChartMetric>('visits');
@@ -116,7 +117,11 @@ export const AdminDashboardPage: React.FC = () => {
       await load(false);
       showToast(
         added > 0
-          ? `Stored ${added} missing web items in Firestore!`
+          ? isKm
+            ? `បានបញ្ចូលទិន្នន័យបាត់ដំបងចំនួន ${added} ទៅក្នុង Firestore!`
+            : `Stored ${added} missing web items in Firestore!`
+          : isKm
+          ? 'ទិន្នន័យទីកន្លែងទាំងអស់មាននៅក្នុង Admin រួចហើយ!'
           : 'All web places are already stored in Admin!'
       );
     } finally {
@@ -170,7 +175,7 @@ export const AdminDashboardPage: React.FC = () => {
     if (delta === 0) {
       return (
         <span className="rounded-full bg-[#FAF9F5] px-2 py-0.5 text-[10px] font-bold text-[#6C8073] ring-1 ring-[#E6E0D0]">
-          Same as yesterday
+          {isKm ? 'ស្មើនឹងម្សិលមិញ' : 'Same as yesterday'}
         </span>
       );
     }
@@ -183,20 +188,24 @@ export const AdminDashboardPage: React.FC = () => {
             : 'bg-amber-100 text-amber-800'
         }`}
       >
-        {positive ? `+${delta}` : delta} vs yesterday
+        {positive ? `+${delta}` : delta} {isKm ? 'ធៀបនឹងម្សិលមិញ' : 'vs yesterday'}
       </span>
     );
   };
 
   return (
-    <AdminLayout title="Dashboard Overview">
+    <AdminLayout title={isKm ? 'ផ្ទាំងគ្រប់គ្រងទូទៅ' : 'Dashboard Overview'}>
       <div className="space-y-6">
         {/* Top Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#054722] p-5 text-white">
           <div>
-            <h2 className="text-lg font-extrabold">Welcome to តោះដើរលេង Admin</h2>
+            <h2 className="text-lg font-extrabold">
+              {isKm ? 'សូមស្វាគមន៍មកកាន់ប្រព័ន្ធគ្រប់គ្រង តោះដើរលេង' : 'Welcome to តោះដើរលេង Admin'}
+            </h2>
             <p className="text-xs text-[#E5F3EA]/80">
-              Manage Battambang destinations, map coordinates, activities, sub-locations, photos, and visitor analytics.
+              {isKm
+                ? 'គ្រប់គ្រងតំបន់ទេសចរណ៍ខេត្តបាត់ដំបង ទីតាំងផែនទី សកម្មភាពគួរធ្វើ ទីកន្លែងតូចៗ រូបភាព និងស្ថិតិអ្នកចូលទស្សនា។'
+                : 'Manage Battambang destinations, map coordinates, activities, sub-locations, photos, and visitor analytics.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -207,13 +216,13 @@ export const AdminDashboardPage: React.FC = () => {
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/15 px-3.5 text-xs font-bold text-white hover:bg-white/25 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+              {isKm ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}
             </button>
             <Link
               to="/admin/settings"
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/15 px-4 text-xs font-bold text-white hover:bg-white/25"
             >
-              Change Hero Banner
+              {isKm ? 'ប្ដូររូបភាព Hero' : 'Change Hero Banner'}
             </Link>
             <button
               type="button"
@@ -222,13 +231,19 @@ export const AdminDashboardPage: React.FC = () => {
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-white/15 px-4 text-xs font-bold text-white hover:bg-white/25 disabled:opacity-50"
             >
               <Database className="h-4 w-4 text-[#F5C400]" />
-              {seeding ? 'Syncing...' : 'Sync Battambang Seed Data'}
+              {seeding
+                ? isKm
+                  ? 'កំពុងធ្វើសមកាលកម្ម...'
+                  : 'Syncing...'
+                : isKm
+                ? 'ធ្វើសមកាលកម្មទិន្នន័យ'
+                : 'Sync Battambang Seed Data'}
             </button>
             <Link
               to="/admin/destinations/new"
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#F5C400] px-4 text-xs font-extrabold text-[#022B13]"
             >
-              <Plus className="h-4 w-4" /> New Destination
+              <Plus className="h-4 w-4" /> {isKm ? 'បន្ថែមទីកន្លែងថ្មី' : 'New Destination'}
             </Link>
           </div>
         </div>
@@ -250,7 +265,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
                     <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-600" />
                   </span>
-                  Currently Visiting
+                  {isKm ? 'កំពុងទស្សនាផ្ទាល់' : 'Currently Visiting'}
                 </span>
                 <ActivityIcon className="h-5 w-5 text-emerald-700" />
               </div>
@@ -265,15 +280,45 @@ export const AdminDashboardPage: React.FC = () => {
                 <span className="inline-flex items-center gap-0.5">
                   <Monitor className="h-3 w-3" /> {presence.desktop}
                 </span>
-                <span className="font-semibold text-emerald-700">Live</span>
+                <span className="font-semibold text-emerald-700">
+                  {isKm ? 'ផ្ទាល់' : 'Live'}
+                </span>
               </div>
             </div>
 
             {[
-              { label: 'Destinations', val: stats.destinations.length, icon: MapPin, sub: `${stats.subLocationsCount} sub-locations` },
-              { label: 'Activities', val: stats.activitiesCount, icon: Compass, sub: `${stats.servicesCount} food & stays` },
-              { label: 'Total Views', val: totalViews.toLocaleString(), icon: Eye, sub: `${stats.users.length} registered users` },
-              { label: 'Reviews & Rating', val: `${avgRating} ★`, icon: Star, sub: `${stats.reviews.length} total • ${pendingReviews} pending` },
+              {
+                label: isKm ? 'តំបន់ទេសចរណ៍' : 'Destinations',
+                val: stats.destinations.length,
+                icon: MapPin,
+                sub: isKm
+                  ? `${stats.subLocationsCount} ទីកន្លែងតូចៗនៅខាងក្នុង`
+                  : `${stats.subLocationsCount} sub-locations`,
+              },
+              {
+                label: isKm ? 'សកម្មភាពគួរធ្វើ' : 'Activities',
+                val: stats.activitiesCount,
+                icon: Compass,
+                sub: isKm
+                  ? `${stats.servicesCount} អាហារ និងស្នាក់នៅ`
+                  : `${stats.servicesCount} food & stays`,
+              },
+              {
+                label: isKm ? 'ចំនួនចូលមើលសរុប' : 'Total Views',
+                val: totalViews.toLocaleString(),
+                icon: Eye,
+                sub: isKm
+                  ? `${stats.users.length} អ្នកប្រើប្រាស់ចុះឈ្មោះ`
+                  : `${stats.users.length} registered users`,
+              },
+              {
+                label: isKm ? 'មតិយោបល់ និងពិន្ទុ' : 'Reviews & Rating',
+                val: `${avgRating} ★`,
+                icon: Star,
+                sub: isKm
+                  ? `សរុប ${stats.reviews.length} • រង់ចាំ ${pendingReviews}`
+                  : `${stats.reviews.length} total • ${pendingReviews} pending`,
+              },
             ].map((card) => {
               const Icon = card.icon;
               return (
@@ -296,12 +341,16 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Active Pages Right Now */}
         {presence.pages.length > 0 && (
           <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]">
-            <div className="flex items-center justify-between">
-              <h3 className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-[#054722]">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="inline-flex items-center gap-2 text-xs font-extrabold tracking-wide text-[#054722]">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Live Active Pages ({presence.activeCount} visiting now)
+                {isKm
+                  ? `ទំព័រដែលកំពុងមានអ្នកមើល (${presence.activeCount} នាក់)`
+                  : `Live Active Pages (${presence.activeCount} visiting now)`}
               </h3>
-              <span className="text-[11px] text-[#6C8073]">Auto-refreshes every 8s</span>
+              <span className="text-[11px] text-[#6C8073]">
+                {isKm ? 'ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ៨ វិនាទី' : 'Auto-refreshes every 8s'}
+              </span>
             </div>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {presence.pages.map((p) => (
@@ -325,10 +374,12 @@ export const AdminDashboardPage: React.FC = () => {
             <div>
               <h3 className="inline-flex items-center gap-2 text-base font-extrabold text-[#111E16]">
                 <TrendingUp className="h-4.5 w-4.5 text-[#054722]" />
-                Visits, Registrations & Logins
+                {isKm ? 'អ្នកចូលទស្សនា ការចុះឈ្មោះ និងការចូលគណនី' : 'Visits, Registrations & Logins'}
               </h3>
               <p className="text-[11px] text-[#6C8073]">
-                ថ្ងៃនេះ ({timeAnalytics.todayKey}) • ម្សិលមិញ ({timeAnalytics.yesterdayKey}) • Cambodia Time (UTC+7)
+                {isKm
+                  ? `ថ្ងៃនេះ (${timeAnalytics.todayKey}) • ម្សិលមិញ (${timeAnalytics.yesterdayKey}) • ម៉ោងកម្ពុជា (UTC+7)`
+                  : `Today (${timeAnalytics.todayKey}) • Yesterday (${timeAnalytics.yesterdayKey}) • Cambodia Time (UTC+7)`}
               </p>
             </div>
 
@@ -336,7 +387,7 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#FAF9F5] px-3 py-2 ring-1 ring-[#E6E0D0]">
               <Calendar className="h-4 w-4 text-[#054722]" />
               <label htmlFor="analytics-custom-date" className="text-xs font-bold text-[#43564A]">
-                Check Date:
+                {isKm ? 'ពិនិត្យថ្ងៃទី៖' : 'Check Date:'}
               </label>
               <input
                 id="analytics-custom-date"
@@ -348,13 +399,13 @@ export const AdminDashboardPage: React.FC = () => {
               />
               <div className="flex items-center gap-2 pl-1 text-[11px] font-bold">
                 <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-900">
-                  {timeAnalytics.visits.customDate} visits
+                  {timeAnalytics.visits.customDate} {isKm ? 'ទស្សនា' : 'visits'}
                 </span>
                 <span className="rounded-md bg-sky-100 px-2 py-0.5 text-sky-900">
-                  {timeAnalytics.registers.customDate} reg
+                  {timeAnalytics.registers.customDate} {isKm ? 'ចុះឈ្មោះ' : 'reg'}
                 </span>
                 <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900">
-                  {timeAnalytics.logins.customDate} login
+                  {timeAnalytics.logins.customDate} {isKm ? 'ចូលគណនី' : 'login'}
                 </span>
               </div>
             </div>
@@ -365,36 +416,38 @@ export const AdminDashboardPage: React.FC = () => {
             {[
               {
                 key: 'visits' as const,
-                title: 'Website Visits',
-                khTitle: 'អ្នកចូលទស្សនា',
+                title: isKm ? 'អ្នកចូលទស្សនាគេហទំព័រ' : 'Website Visits',
+                subTitle: isKm ? 'Website Visits' : 'អ្នកចូលទស្សនា',
                 icon: Eye,
                 accentBg: 'bg-emerald-50',
                 accentText: 'text-emerald-800',
                 accentRing: 'ring-emerald-200',
                 metric: timeAnalytics.visits,
-                extraToday: `${timeAnalytics.visitsTodayDevice.mobile} mobile • ${timeAnalytics.visitsTodayDevice.desktop} desktop`,
+                extraToday: isKm
+                  ? `ទូរស័ព្ទ ${timeAnalytics.visitsTodayDevice.mobile} • កុំព្យូទ័រ ${timeAnalytics.visitsTodayDevice.desktop}`
+                  : `${timeAnalytics.visitsTodayDevice.mobile} mobile • ${timeAnalytics.visitsTodayDevice.desktop} desktop`,
               },
               {
                 key: 'registers' as const,
-                title: 'New Registrations',
-                khTitle: 'ចុះឈ្មោះថ្មី',
+                title: isKm ? 'ការចុះឈ្មោះថ្មី' : 'New Registrations',
+                subTitle: isKm ? 'New Registrations' : 'ចុះឈ្មោះថ្មី',
                 icon: UserPlus,
                 accentBg: 'bg-sky-50',
                 accentText: 'text-sky-800',
                 accentRing: 'ring-sky-200',
                 metric: timeAnalytics.registers,
-                extraToday: `New accounts created`,
+                extraToday: isKm ? 'គណនីថ្មីដែលបានបង្កើត' : 'New accounts created',
               },
               {
                 key: 'logins' as const,
-                title: 'User Logins',
-                khTitle: 'ចូលគណនី (Login)',
+                title: isKm ? 'ការចូលគណនី (Login)' : 'User Logins',
+                subTitle: isKm ? 'User Logins' : 'ចូលគណនី (Login)',
                 icon: LogIn,
                 accentBg: 'bg-amber-50',
                 accentText: 'text-amber-900',
                 accentRing: 'ring-amber-200',
                 metric: timeAnalytics.logins,
-                extraToday: `Unique signed-in users/day`,
+                extraToday: isKm ? 'អ្នកចូលគណនីប្រចាំថ្ងៃ' : 'Unique signed-in users/day',
               },
             ].map((block) => {
               const Icon = block.icon;
@@ -406,7 +459,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-xs font-extrabold text-[#111E16]">{block.title}</div>
-                      <div className="text-[11px] font-semibold text-[#6C8073]">{block.khTitle}</div>
+                      <div className="text-[11px] font-semibold text-[#6C8073]">{block.subTitle}</div>
                     </div>
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${block.accentBg} ${block.accentText} ${block.accentRing}`}
@@ -418,7 +471,9 @@ export const AdminDashboardPage: React.FC = () => {
                   {/* Today & Yesterday Highlight */}
                   <div className="mt-3 grid grid-cols-2 gap-2.5">
                     <div className="rounded-xl bg-white p-3 ring-1 ring-[#E6E0D0]">
-                      <div className="text-[11px] font-bold text-[#054722]">Today • ថ្ងៃនេះ</div>
+                      <div className="text-[11px] font-bold text-[#054722]">
+                        {isKm ? 'ថ្ងៃនេះ' : 'Today'}
+                      </div>
                       <div className="mt-1 text-2xl font-extrabold text-[#111E16]">
                         {block.metric.today.toLocaleString()}
                       </div>
@@ -426,7 +481,9 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
 
                     <div className="rounded-xl bg-white p-3 ring-1 ring-[#E6E0D0]">
-                      <div className="text-[11px] font-bold text-[#6C8073]">Yesterday • ម្សិលមិញ</div>
+                      <div className="text-[11px] font-bold text-[#6C8073]">
+                        {isKm ? 'ម្សិលមិញ' : 'Yesterday'}
+                      </div>
                       <div className="mt-1 text-2xl font-extrabold text-[#43564A]">
                         {block.metric.yesterday.toLocaleString()}
                       </div>
@@ -437,19 +494,25 @@ export const AdminDashboardPage: React.FC = () => {
                   {/* 7 Days / 30 Days / All Time Strip */}
                   <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-white px-2 py-2 ring-1 ring-[#E6E0D0]">
-                      <div className="text-[10px] font-semibold text-[#6C8073]">Last 7 Days</div>
+                      <div className="text-[10px] font-semibold text-[#6C8073]">
+                        {isKm ? '៧ ថ្ងៃចុងក្រោយ' : 'Last 7 Days'}
+                      </div>
                       <div className="mt-0.5 text-sm font-extrabold text-[#111E16]">
                         {block.metric.last7Days.toLocaleString()}
                       </div>
                     </div>
                     <div className="rounded-xl bg-white px-2 py-2 ring-1 ring-[#E6E0D0]">
-                      <div className="text-[10px] font-semibold text-[#6C8073]">Last 30 Days</div>
+                      <div className="text-[10px] font-semibold text-[#6C8073]">
+                        {isKm ? '៣០ ថ្ងៃចុងក្រោយ' : 'Last 30 Days'}
+                      </div>
                       <div className="mt-0.5 text-sm font-extrabold text-[#111E16]">
                         {block.metric.last30Days.toLocaleString()}
                       </div>
                     </div>
                     <div className="rounded-xl bg-white px-2 py-2 ring-1 ring-[#E6E0D0]">
-                      <div className="text-[10px] font-semibold text-[#6C8073]">All Time</div>
+                      <div className="text-[10px] font-semibold text-[#6C8073]">
+                        {isKm ? 'សរុបទាំងអស់' : 'All Time'}
+                      </div>
                       <div className="mt-0.5 text-sm font-extrabold text-[#054722]">
                         {block.metric.allTime.toLocaleString()}
                       </div>
@@ -464,14 +527,16 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="rounded-2xl bg-[#FAF9F5] p-4 ring-1 ring-[#E6E0D0]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-extrabold text-[#111E16]">
-                Last 14 Days Trend (Cambodia Time)
+                {isKm
+                  ? 'និន្នាការ ១៤ ថ្ងៃចុងក្រោយ (ម៉ោងកម្ពុជា)'
+                  : 'Last 14 Days Trend (Cambodia Time)'}
               </div>
               <div className="flex gap-1 rounded-xl bg-white p-1 ring-1 ring-[#E6E0D0]">
                 {(
                   [
-                    ['visits', 'Visits'],
-                    ['registers', 'Registrations'],
-                    ['logins', 'Logins'],
+                    ['visits', isKm ? 'ចូលទស្សនា' : 'Visits'],
+                    ['registers', isKm ? 'ចុះឈ្មោះ' : 'Registrations'],
+                    ['logins', isKm ? 'ចូលគណនី' : 'Logins'],
                   ] as const
                 ).map(([mKey, mLabel]) => (
                   <button
@@ -492,52 +557,56 @@ export const AdminDashboardPage: React.FC = () => {
 
             <div className="mt-4 overflow-x-auto pb-1">
               <div className="grid h-36 min-w-[440px] grid-cols-[repeat(14,minmax(0,1fr))] items-end gap-1.5 sm:gap-2">
-              {timeAnalytics.last14Days.map((day) => {
-                const value = day[chartMetric];
-                const pct = value > 0 ? Math.max(10, Math.round((value / chartMax) * 100)) : 4;
-                const isToday = day.date === timeAnalytics.todayKey;
-                const barColor =
-                  chartMetric === 'visits'
-                    ? isToday
-                      ? 'bg-[#054722]'
-                      : 'bg-emerald-500/80'
-                    : chartMetric === 'registers'
-                    ? isToday
-                      ? 'bg-sky-700'
-                      : 'bg-sky-500/80'
-                    : isToday
-                    ? 'bg-amber-600'
-                    : 'bg-amber-400/85';
+                {timeAnalytics.last14Days.map((day) => {
+                  const value = day[chartMetric];
+                  const pct = value > 0 ? Math.max(10, Math.round((value / chartMax) * 100)) : 4;
+                  const isToday = day.date === timeAnalytics.todayKey;
+                  const barColor =
+                    chartMetric === 'visits'
+                      ? isToday
+                        ? 'bg-[#054722]'
+                        : 'bg-emerald-500/80'
+                      : chartMetric === 'registers'
+                      ? isToday
+                        ? 'bg-sky-700'
+                        : 'bg-sky-500/80'
+                      : isToday
+                      ? 'bg-amber-600'
+                      : 'bg-amber-400/85';
 
-                return (
-                  <button
-                    key={day.date}
-                    type="button"
-                    onClick={() => setCustomDate(day.date)}
-                    title={`${day.date}: ${day.visits} visits, ${day.registers} reg, ${day.logins} logins`}
-                    className="group flex h-full flex-col items-center justify-end gap-1"
-                  >
-                    <span className="text-[10px] font-bold text-[#43564A]">
-                      {value > 0 ? value : ''}
-                    </span>
-                    <div className="flex w-full flex-1 items-end">
-                      <div
-                        className={`w-full rounded-t-md transition-all group-hover:opacity-90 ${
-                          value === 0 ? 'bg-[#E6E0D0]/70' : barColor
-                        }`}
-                        style={{ height: `${pct}%` }}
-                      />
-                    </div>
-                    <span
-                      className={`truncate text-[9px] font-semibold ${
-                        isToday ? 'text-[#054722] font-extrabold' : 'text-[#6C8073]'
-                      }`}
+                  return (
+                    <button
+                      key={day.date}
+                      type="button"
+                      onClick={() => setCustomDate(day.date)}
+                      title={`${day.date}: ${day.visits} visits, ${day.registers} reg, ${day.logins} logins`}
+                      className="group flex h-full flex-col items-center justify-end gap-1"
                     >
-                      {isToday ? 'Today' : day.label.replace(' ', '\u00A0').slice(0, 6)}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span className="text-[10px] font-bold text-[#43564A]">
+                        {value > 0 ? value : ''}
+                      </span>
+                      <div className="flex w-full flex-1 items-end">
+                        <div
+                          className={`w-full rounded-t-md transition-all group-hover:opacity-90 ${
+                            value === 0 ? 'bg-[#E6E0D0]/70' : barColor
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`truncate text-[9px] font-semibold ${
+                          isToday ? 'font-extrabold text-[#054722]' : 'text-[#6C8073]'
+                        }`}
+                      >
+                        {isToday
+                          ? isKm
+                            ? 'ថ្ងៃនេះ'
+                            : 'Today'
+                          : day.label.replace(' ', '\u00A0').slice(0, 6)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -545,13 +614,15 @@ export const AdminDashboardPage: React.FC = () => {
           {/* Daily Breakdown Table (Newest First) */}
           <div className="overflow-x-auto rounded-2xl ring-1 ring-[#E6E0D0]">
             <table className="w-full min-w-[520px] text-left text-xs">
-              <thead className="bg-[#FAF9F5] text-[11px] font-extrabold uppercase text-[#43564A]">
+              <thead className="bg-[#FAF9F5] text-[11px] font-extrabold text-[#43564A]">
                 <tr>
-                  <th className="px-3.5 py-2.5">Date</th>
-                  <th className="px-3.5 py-2.5">Visits</th>
-                  <th className="px-3.5 py-2.5">Mobile / Desktop</th>
-                  <th className="px-3.5 py-2.5">Registrations</th>
-                  <th className="px-3.5 py-2.5">Logins</th>
+                  <th className="px-3.5 py-2.5">{isKm ? 'កាលបរិច្ឆេទ' : 'Date'}</th>
+                  <th className="px-3.5 py-2.5">{isKm ? 'ចូលទស្សនា' : 'Visits'}</th>
+                  <th className="px-3.5 py-2.5">
+                    {isKm ? 'ទូរស័ព្ទ / កុំព្យូទ័រ' : 'Mobile / Desktop'}
+                  </th>
+                  <th className="px-3.5 py-2.5">{isKm ? 'ចុះឈ្មោះថ្មី' : 'Registrations'}</th>
+                  <th className="px-3.5 py-2.5">{isKm ? 'ចូលគណនី' : 'Logins'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F2EFE6] bg-white">
@@ -561,9 +632,13 @@ export const AdminDashboardPage: React.FC = () => {
                   .map((day) => {
                     const tag =
                       day.date === timeAnalytics.todayKey
-                        ? 'Today • ថ្ងៃនេះ'
+                        ? isKm
+                          ? 'ថ្ងៃនេះ'
+                          : 'Today'
                         : day.date === timeAnalytics.yesterdayKey
-                        ? 'Yesterday • ម្សិលមិញ'
+                        ? isKm
+                          ? 'ម្សិលមិញ'
+                          : 'Yesterday'
                         : formatShortDateLabel(day.date);
                     return (
                       <tr key={day.date} className="hover:bg-[#FAF9F5]">
@@ -577,7 +652,9 @@ export const AdminDashboardPage: React.FC = () => {
                           {day.visits}
                         </td>
                         <td className="px-3.5 py-2.5 text-[#6C8073]">
-                          {day.mobileVisits} mobile • {day.desktopVisits} desktop
+                          {isKm
+                            ? `ទូរស័ព្ទ ${day.mobileVisits} • កុំព្យូទ័រ ${day.desktopVisits}`
+                            : `${day.mobileVisits} mobile • ${day.desktopVisits} desktop`}
                         </td>
                         <td className="px-3.5 py-2.5 font-bold text-sky-700">{day.registers}</td>
                         <td className="px-3.5 py-2.5 font-bold text-amber-800">{day.logins}</td>
@@ -595,8 +672,9 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="flex items-center gap-2 font-bold">
               <MessageSquare className="h-4 w-4 text-amber-700" />
               <span>
-                Moderation Queue: {pendingReviews} pending reviews • {stats.pendingPhotos} pending
-                visitor photos • {stats.openReports} open reports
+                {isKm
+                  ? `រង់ចាំការត្រួតពិនិត្យ៖ មតិយោបល់ ${pendingReviews} • រូបភាពអ្នកទេសចរ ${stats.pendingPhotos} • របាយការណ៍ ${stats.openReports}`
+                  : `Moderation Queue: ${pendingReviews} pending reviews • ${stats.pendingPhotos} pending visitor photos • ${stats.openReports} open reports`}
               </span>
             </div>
             <div className="flex gap-2">
@@ -604,13 +682,13 @@ export const AdminDashboardPage: React.FC = () => {
                 to="/admin/reviews"
                 className="rounded-lg bg-[#054722] px-3 py-1.5 font-bold text-white"
               >
-                Review Queue
+                {isKm ? 'ពិនិត្យមតិយោបល់' : 'Review Queue'}
               </Link>
               <Link
                 to="/admin/gallery"
                 className="rounded-lg bg-white px-3 py-1.5 font-bold text-[#054722] ring-1 ring-[#E6E0D0]"
               >
-                Photo Queue
+                {isKm ? 'ពិនិត្យរូបភាព' : 'Photo Queue'}
               </Link>
             </div>
           </div>
@@ -619,7 +697,9 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Tables: Most Viewed & Most Reviewed */}
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
-            <h3 className="text-sm font-extrabold text-[#111E16]">Most Viewed Destinations</h3>
+            <h3 className="text-sm font-extrabold text-[#111E16]">
+              {isKm ? 'តំបន់ទេសចរណ៍ដែលមានអ្នកមើលច្រើនបំផុត' : 'Most Viewed Destinations'}
+            </h3>
             <div className="mt-3 space-y-2.5">
               {mostViewed.map((d) => (
                 <Link
@@ -628,11 +708,15 @@ export const AdminDashboardPage: React.FC = () => {
                   className="flex items-center justify-between rounded-xl bg-[#FAF9F5] p-3 text-xs hover:bg-[#E5F3EA]"
                 >
                   <div>
-                    <div className="font-bold text-[#111E16]">{d.name.en}</div>
-                    <div className="text-[#6C8073]">{d.name.km}</div>
+                    <div className="font-bold text-[#111E16]">
+                      {isKm ? d.name.km || d.name.en : d.name.en}
+                    </div>
+                    <div className="text-[#6C8073]">
+                      {isKm ? d.name.en : d.name.km}
+                    </div>
                   </div>
                   <span className="font-extrabold text-[#054722]">
-                    {(d.viewCount || 0).toLocaleString()} views
+                    {(d.viewCount || 0).toLocaleString()} {isKm ? 'ដង' : 'views'}
                   </span>
                 </Link>
               ))}
@@ -640,7 +724,9 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
-            <h3 className="text-sm font-extrabold text-[#111E16]">Top Reviewed Destinations</h3>
+            <h3 className="text-sm font-extrabold text-[#111E16]">
+              {isKm ? 'តំបន់ទេសចរណ៍ដែលមានមតិច្រើនបំផុត' : 'Top Reviewed Destinations'}
+            </h3>
             <div className="mt-3 space-y-2.5">
               {mostReviewed.map((d) => (
                 <Link
@@ -649,8 +735,16 @@ export const AdminDashboardPage: React.FC = () => {
                   className="flex items-center justify-between rounded-xl bg-[#FAF9F5] p-3 text-xs hover:bg-[#E5F3EA]"
                 >
                   <div>
-                    <div className="font-bold text-[#111E16]">{d.name.en}</div>
-                    <div className="text-[#6C8073]">{d.status}</div>
+                    <div className="font-bold text-[#111E16]">
+                      {isKm ? d.name.km || d.name.en : d.name.en}
+                    </div>
+                    <div className="text-[#6C8073]">
+                      {isKm
+                        ? d.status === 'published'
+                          ? 'បានបោះពុម្ព'
+                          : 'ព្រាង'
+                        : d.status}
+                    </div>
                   </div>
                   <span className="font-extrabold text-[#054722]">
                     {d.rating?.average?.toFixed(1) || '0.0'} ★ ({d.rating?.count || 0})
@@ -665,10 +759,11 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0]">
           <div className="flex items-center justify-between">
             <h3 className="inline-flex items-center gap-2 text-sm font-extrabold text-[#111E16]">
-              <Users className="h-4 w-4 text-[#054722]" /> Recent Registered & Active Users
+              <Users className="h-4 w-4 text-[#054722]" />
+              {isKm ? 'អ្នកប្រើប្រាស់ចុះឈ្មោះ និងចូលប្រើថ្មីៗ' : 'Recent Registered & Active Users'}
             </h3>
             <Link to="/admin/users" className="text-xs font-bold text-[#054722] hover:underline">
-              Manage Users
+              {isKm ? 'គ្រប់គ្រងអ្នកប្រើប្រាស់' : 'Manage Users'}
             </Link>
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -681,8 +776,10 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="truncate font-bold text-[#111E16]">{u.displayName}</div>
                   <div className="truncate text-[#6C8073]">{u.email}</div>
                   <div className="mt-0.5 text-[10px] text-[#6C8073]">
-                    Joined: {getCambodiaDateKey(u.createdAt) || '—'}
-                    {u.lastLoginAt ? ` • Login: ${getCambodiaDateKey(u.lastLoginAt)}` : ''}
+                    {isKm ? 'ចុះឈ្មោះ' : 'Joined'}: {getCambodiaDateKey(u.createdAt) || '—'}
+                    {u.lastLoginAt
+                      ? ` • ${isKm ? 'ចូលចុងក្រោយ' : 'Login'}: ${getCambodiaDateKey(u.lastLoginAt)}`
+                      : ''}
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full bg-[#E5F3EA] px-2 py-0.5 text-[10px] font-bold uppercase text-[#054722]">
