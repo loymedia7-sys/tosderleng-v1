@@ -17,6 +17,13 @@ import { LoginPage } from './pages/LoginPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { OfflineCenterPage } from './pages/OfflineCenterPage';
 import { OfflineNavigatePage } from './pages/OfflineNavigatePage';
+import { LiveFriendsHomePage } from './pages/friends/LiveFriendsHomePage';
+import { CreateGroupPage } from './pages/friends/CreateGroupPage';
+import { JoinGroupPage } from './pages/friends/JoinGroupPage';
+import { InviteFriendsPage } from './pages/friends/InviteFriendsPage';
+import { LiveGroupMapPage } from './pages/friends/LiveGroupMapPage';
+import { GroupMemberDetailPage } from './pages/friends/GroupMemberDetailPage';
+import { GroupSettingsPage } from './pages/friends/GroupSettingsPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminDestinationsPage } from './pages/admin/AdminDestinationsPage';
@@ -41,6 +48,13 @@ export default function App() {
           <Route path="/map" element={<MapPage />} />
           <Route path="/offline" element={<OfflineCenterPage />} />
           <Route path="/offline/navigate" element={<OfflineNavigatePage />} />
+          <Route path="/friends" element={<LiveFriendsHomePage />} />
+          <Route path="/friends/create" element={<CreateGroupPage />} />
+          <Route path="/friends/join/:token" element={<JoinGroupPage />} />
+          <Route path="/friends/:groupId" element={<LiveGroupMapPage />} />
+          <Route path="/friends/:groupId/invite" element={<InviteFriendsPage />} />
+          <Route path="/friends/:groupId/members/:uid" element={<GroupMemberDetailPage />} />
+          <Route path="/friends/:groupId/settings" element={<GroupSettingsPage />} />
           <Route path="/places" element={<PlacesDirectoryPage mode="all" />} />
           <Route path="/places/:slug" element={<DestinationDetailPage />} />
           <Route path="/categories/:slug" element={<PlacesDirectoryPage mode="category" />} />

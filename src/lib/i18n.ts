@@ -17,6 +17,7 @@ export const UI_COPY: Record<string, LocalizedText> = {
   navFood: { km: 'ម្ហូបអាហារ', en: 'Food' },
   navStays: { km: 'កន្លែងស្នាក់នៅ', en: 'Stays' },
   navPlaces: { km: 'ទីកន្លែងទាំងអស់', en: 'All Places' },
+  navLiveFriends: { km: 'មិត្តភក្តិផ្ទាល់', en: 'Live Friends' },
   navOffline: { km: 'អហ្វឡាញ', en: 'Offline' },
   navAbout: { km: 'អំពីយើង', en: 'About' },
   heroTitle: { km: 'តោះដើរលេង ខេត្តបាត់ដំបង', en: 'Explore Battambang Like a Local' },

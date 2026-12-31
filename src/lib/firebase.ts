@@ -1,10 +1,18 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { getDatabase, type Database } from 'firebase/database';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+const rtdbUrl =
+  (import.meta.env.VITE_FIREBASE_DATABASE_URL as string | undefined) ||
+  (firebaseConfig as { databaseURL?: string }).databaseURL ||
+  '';
+
+export const rtdb: Database | null = rtdbUrl ? getDatabase(app, rtdbUrl) : null;
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

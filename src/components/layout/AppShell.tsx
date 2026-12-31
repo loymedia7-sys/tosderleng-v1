@@ -11,6 +11,7 @@ import {
   Search,
   Shield,
   User,
+  Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -53,6 +54,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     { to: '/', label: t('navHome', lang), end: true },
     { to: '/explore', label: t('navExplore', lang) },
     { to: '/map', label: t('navMap', lang) },
+    { to: '/friends', label: t('navLiveFriends', lang) },
     { to: '/offline', label: t('navOffline', lang) },
     { to: '/trips', label: t('navTrips', lang) },
     { to: '/food', label: t('navFood', lang) },
@@ -89,7 +91,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                    `rounded-xl px-3 py-2 text-sm font-semibold transition ${
                       isActive
                         ? 'bg-[#054722] text-white shadow-sm'
                         : 'text-[#43564A] hover:bg-[#E5F3EA] hover:text-[#054722]'
@@ -103,6 +105,16 @@ export const AppShell: React.FC<AppShellProps> = ({
 
             {/* Right Actions */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {/* Mobile Live Friends quick button */}
+              <Link
+                to="/friends"
+                title={t('navLiveFriends', lang)}
+                aria-label={t('navLiveFriends', lang)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E5F3EA] text-[#054722] ring-1 ring-[#054722]/20 transition hover:bg-[#054722] hover:text-white lg:hidden"
+              >
+                <Users className="h-4.5 w-4.5" />
+              </Link>
+
               {/* Online / Offline Indicator */}
               <Link
                 to="/offline"

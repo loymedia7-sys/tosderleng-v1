@@ -177,6 +177,60 @@ rules_version = '2';
 //   - type: string (required, 'register' | 'login')
 //   - createdAt: string (required, 10..40)
 //
+// Collection: travelGroups/{groupId}
+//   - id: string (optional, == groupId, 1..120)
+//   - name: string (required, 1..80)
+//   - creatorId: string (required, immutable, 1..128)
+//   - creatorName: string (required, 1..120)
+//   - status: string (required, 'active' | 'ended', 'active' on create)
+//   - maxMembers: int (required, == 4, immutable)
+//   - memberIds: list (required, 1..4 unique UID strings, == [creatorId] on create)
+//   - members: map (required, 1..4 entries matching memberIds keys, each map <=15 keys)
+//   - inviteToken: string (required, 16..64)
+//   - inviteExpiresAt: string (required, 10..40)
+//   - requireApproval: bool (optional)
+//   - destination: map or null (optional, { destinationId?, nameKm, nameEn, latitude, longitude, address? })
+//   - createdAt: string (required, immutable, 10..40)
+//   - updatedAt: string (required, 10..40)
+//   - endedAt: string or null (optional, <=40)
+//
+// Subcollection: travelGroups/{groupId}/liveLocations/{uid}
+//   - uid: string (required, == uid, immutable, 1..128)
+//   - groupId: string (required, == groupId, immutable, 1..120)
+//   - displayName: string (required, 1..120)
+//   - photoURL: string (optional, empty or http(s) URL <=1000)
+//   - vehicle: string (required, 'car' | 'motorcycle' | 'bicycle' | 'walking')
+//   - latitude: number (required, -90..90)
+//   - longitude: number (required, -180..180)
+//   - accuracy: number or null (optional, 0..10000)
+//   - speedKmh: number or null (optional, 0..300)
+//   - heading: number or null (optional, 0..360)
+//   - isLive: bool (required)
+//   - isOnline: bool (required)
+//   - updatedAt: number (required, >0)
+//
+// Subcollection: travelGroups/{groupId}/joinRequests/{uid}
+//   - uid: string (required, == uid, immutable, 1..128)
+//   - groupId: string (required, == groupId, immutable, 1..120)
+//   - displayName: string (required, 1..120)
+//   - photoURL: string (optional, empty or http(s) URL <=1000)
+//   - vehicle: string (required, 'car' | 'motorcycle' | 'bicycle' | 'walking')
+//   - inviteToken: string (required, immutable, == parent inviteToken, 16..64)
+//   - status: string (required, 'pending' | 'approved' | 'rejected', 'pending' on create)
+//   - createdAt: string (required, immutable, 10..40)
+//
+// Collection: groupInvites/{token}
+//   - token: string (required, == token, immutable, 16..64)
+//   - groupId: string (required, immutable, 1..120)
+//   - groupName: string (required, 1..80)
+//   - creatorId: string (required, immutable, 1..128)
+//   - creatorName: string (required, 1..120)
+//   - memberCount: int (required, 1..4)
+//   - maxMembers: int (required, == 4)
+//   - status: string (required, 'active' | 'ended')
+//   - expiresAt: string (required, 10..40)
+//   - createdAt: string (required, immutable, 10..40)
+//
 // ===============================================================
 // Access Matrix
 // ===============================================================
@@ -233,6 +287,25 @@ rules_version = '2';
 //     get: owner deterministic daily ID {date}_{uid}_{login|register} or admin; list: admin only
 //     create: signed-in user for own userId with deterministic ID {date}_{uid}_{type}
 //     update/delete: admin only (validated on update)
+// - travelGroups:
+//     get/list: member(memberIds) or admin
+//     create: signed-in user (creatorId == uid, status == 'active', maxMembers == 4, memberIds == [uid])
+//     update: creator while active (keep creatorId in memberIds, <=4), active non-creator member (destination/own members entry/updatedAt OR self-leave), or admin
+//     delete: creator or admin
+// - travelGroups/{groupId}/liveLocations:
+//     get/list: active member of active parent group or admin
+//     create/update: owner(uid) & active member of active parent group (validated)
+//     delete: owner(uid), parent group creator, or admin
+// - travelGroups/{groupId}/joinRequests:
+//     get: owner(uid), parent group creator, or admin; list: parent group creator or admin
+//     create: signed-in non-member owner(uid) with status == 'pending' and matching parent inviteToken (active parent, <4 members)
+//     update: parent group creator or admin (uid, groupId, inviteToken, createdAt immutable)
+//     delete: owner(uid), parent group creator, or admin
+// - groupInvites:
+//     get: authenticated user (exact unguessable token preview); list: denied
+//     create: signed-in user (creatorId == uid, token == docId, status == 'active')
+//     update: creator or admin (token, groupId, creatorId, createdAt immutable)
+//     delete: creator or admin
 //
 // ===============================================================
 
@@ -733,6 +806,165 @@ service cloud.firestore {
     }
 
     // -----------------------------------------------------------
+    // Live Friends Location Tracking Helpers & Validators
+    // -----------------------------------------------------------
+
+    function travelGroupExists(groupId) {
+      return exists(/databases/$(database)/documents/travelGroups/$(groupId));
+    }
+
+    function getTravelGroup(groupId) {
+      return get(/databases/$(database)/documents/travelGroups/$(groupId)).data;
+    }
+
+    function isActiveTravelGroupMember(groupId) {
+      return isAuthenticated()
+        && travelGroupExists(groupId)
+        && getTravelGroup(groupId).status == 'active'
+        && request.auth.uid in getTravelGroup(groupId).memberIds;
+    }
+
+    function isTravelGroupCreator(groupId) {
+      return isAuthenticated()
+        && travelGroupExists(groupId)
+        && getTravelGroup(groupId).creatorId == request.auth.uid;
+    }
+
+    function isValidGroupDestination(dest) {
+      return dest is map
+        && dest.keys().hasAll(['nameKm', 'nameEn', 'latitude', 'longitude'])
+        && dest.keys().hasOnly(['destinationId', 'nameKm', 'nameEn', 'latitude', 'longitude', 'address'])
+        && isValidOptionalString(dest, 'destinationId', 120)
+        && dest.nameKm is string && dest.nameKm.size() <= 200
+        && dest.nameEn is string && dest.nameEn.size() <= 200
+        && (dest.nameKm.size() > 0 || dest.nameEn.size() > 0)
+        && dest.latitude is number && dest.latitude >= -90 && dest.latitude <= 90
+        && dest.longitude is number && dest.longitude >= -180 && dest.longitude <= 180
+        && isValidOptionalString(dest, 'address', 300);
+    }
+
+    function isValidMemberIdAt(memberIds, idx) {
+      return memberIds.size() <= idx
+        || (memberIds[idx] is string && memberIds[idx].size() >= 1 && memberIds[idx].size() <= 128);
+    }
+
+    function isValidMemberEntryAt(members, memberIds, idx) {
+      return memberIds.size() <= idx
+        || (memberIds[idx] in members && members[memberIds[idx]] is map && members[memberIds[idx]].keys().size() <= 15);
+    }
+
+    function isValidTravelGroupMembers(data) {
+      return data.memberIds is list
+        && data.memberIds.size() >= 1
+        && data.memberIds.size() <= 4
+        && data.memberIds.size() == data.memberIds.toSet().size()
+        && isValidMemberIdAt(data.memberIds, 0)
+        && isValidMemberIdAt(data.memberIds, 1)
+        && isValidMemberIdAt(data.memberIds, 2)
+        && isValidMemberIdAt(data.memberIds, 3)
+        && data.members is map
+        && data.members.keys().size() >= 1
+        && data.members.keys().size() <= 4
+        && data.members.keys().toSet() == data.memberIds.toSet()
+        && isValidMemberEntryAt(data.members, data.memberIds, 0)
+        && isValidMemberEntryAt(data.members, data.memberIds, 1)
+        && isValidMemberEntryAt(data.members, data.memberIds, 2)
+        && isValidMemberEntryAt(data.members, data.memberIds, 3);
+    }
+
+    function isValidTravelGroup(data) {
+      return data.keys().hasAll([
+          'name', 'creatorId', 'creatorName', 'status', 'maxMembers',
+          'memberIds', 'members', 'inviteToken', 'inviteExpiresAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'creatorId', 'creatorName', 'status', 'maxMembers',
+          'memberIds', 'members', 'inviteToken', 'inviteExpiresAt',
+          'requireApproval', 'destination', 'createdAt', 'updatedAt', 'endedAt'
+        ])
+        && isValidOptionalNonEmptyString(data, 'id', 120)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 120
+        && data.status in ['active', 'ended']
+        && data.maxMembers is int && data.maxMembers == 4
+        && isValidTravelGroupMembers(data)
+        && data.inviteToken is string && data.inviteToken.size() >= 16 && data.inviteToken.size() <= 64
+        && data.inviteExpiresAt is string && data.inviteExpiresAt.size() >= 10 && data.inviteExpiresAt.size() <= 40
+        && (!('requireApproval' in data) || data.requireApproval is bool)
+        && (!('destination' in data) || data.destination == null || isValidGroupDestination(data.destination))
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40
+        && (!('endedAt' in data) || data.endedAt == null || (data.endedAt is string && data.endedAt.size() <= 40));
+    }
+
+    function isValidLiveLocation(data, groupId, uid) {
+      return data.keys().hasAll([
+          'uid', 'groupId', 'displayName', 'vehicle',
+          'latitude', 'longitude', 'isLive', 'isOnline', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'groupId', 'displayName', 'photoURL', 'vehicle',
+          'latitude', 'longitude', 'accuracy', 'speedKmh', 'heading',
+          'isLive', 'isOnline', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == uid
+        && data.groupId is string && data.groupId.size() >= 1 && data.groupId.size() <= 120 && data.groupId == groupId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || isEmptyOrValidUrl(data.photoURL, 1000))
+        && data.vehicle in ['car', 'motorcycle', 'bicycle', 'walking']
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && (!('accuracy' in data) || data.accuracy == null || (data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 10000))
+        && (!('speedKmh' in data) || data.speedKmh == null || (data.speedKmh is number && data.speedKmh >= 0 && data.speedKmh <= 300))
+        && (!('heading' in data) || data.heading == null || (data.heading is number && data.heading >= 0 && data.heading <= 360))
+        && data.isLive is bool
+        && data.isOnline is bool
+        && data.updatedAt is number && data.updatedAt > 0;
+    }
+
+    function isValidJoinRequest(data, groupId, uid) {
+      return data.keys().hasAll([
+          'uid', 'groupId', 'displayName', 'vehicle',
+          'inviteToken', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'groupId', 'displayName', 'photoURL', 'vehicle',
+          'inviteToken', 'status', 'createdAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == uid
+        && data.groupId is string && data.groupId.size() >= 1 && data.groupId.size() <= 120 && data.groupId == groupId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || isEmptyOrValidUrl(data.photoURL, 1000))
+        && data.vehicle in ['car', 'motorcycle', 'bicycle', 'walking']
+        && data.inviteToken is string && data.inviteToken.size() >= 16 && data.inviteToken.size() <= 64
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidGroupInvite(data, token) {
+      return data.keys().hasAll([
+          'token', 'groupId', 'groupName', 'creatorId', 'creatorName',
+          'memberCount', 'maxMembers', 'status', 'expiresAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'token', 'groupId', 'groupName', 'creatorId', 'creatorName',
+          'memberCount', 'maxMembers', 'status', 'expiresAt', 'createdAt'
+        ])
+        && data.token is string && data.token.size() >= 16 && data.token.size() <= 64 && data.token == token
+        && data.groupId is string && data.groupId.size() >= 1 && data.groupId.size() <= 120
+        && data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80
+        && data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 120
+        && data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 4
+        && data.maxMembers is int && data.maxMembers == 4
+        && data.status in ['active', 'ended']
+        && data.expiresAt is string && data.expiresAt.size() >= 10 && data.expiresAt.size() <= 40
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    // -----------------------------------------------------------
     // Public Tourism Catalog Collections (Admin-Managed Writes)
     // -----------------------------------------------------------
 
@@ -958,6 +1190,110 @@ service cloud.firestore {
         && isValidAuthEvent(request.resource.data)
         && (!('id' in request.resource.data) || request.resource.data.id == eventId);
       allow delete: if isAdmin();
+    }
+
+    // -----------------------------------------------------------
+    // Live Friends Location Tracking Collections
+    // -----------------------------------------------------------
+
+    match /travelGroups/{groupId} {
+      allow get: if isAuthenticated()
+        && ((resource != null && request.auth.uid in resource.data.memberIds) || isAdmin());
+      allow list: if isAuthenticated()
+        && (request.auth.uid in resource.data.memberIds || isAdmin());
+      allow create: if isAuthenticated()
+        && isValidTravelGroup(request.resource.data)
+        && (!('id' in request.resource.data) || request.resource.data.id == groupId)
+        && request.resource.data.creatorId == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.maxMembers == 4
+        && request.resource.data.memberIds == [request.auth.uid];
+      allow update: if isAuthenticated()
+        && isValidTravelGroup(request.resource.data)
+        && areImmutableFieldsUnchanged(['creatorId', 'maxMembers', 'createdAt'])
+        && ((!('id' in request.resource.data) && !('id' in resource.data))
+            || (request.resource.data.get('id', '') == groupId
+                && (!('id' in resource.data) || resource.data.id == groupId)))
+        && (
+          (
+            resource.data.creatorId == request.auth.uid
+            && resource.data.status == 'active'
+            && resource.data.creatorId in request.resource.data.memberIds
+            && request.resource.data.memberIds.size() <= 4
+          )
+          || (
+            resource.data.status == 'active'
+            && request.auth.uid in resource.data.memberIds
+            && request.auth.uid != resource.data.creatorId
+            && (
+              (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['destination', 'members', 'updatedAt'])
+                && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['members'])
+                    || request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]))
+              )
+              || (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members', 'updatedAt'])
+                && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+                && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().difference([request.auth.uid].toSet())
+                && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+                && !(request.auth.uid in request.resource.data.members)
+              )
+            )
+          )
+          || isAdmin()
+        );
+      allow delete: if isAuthenticated()
+        && (resource.data.creatorId == request.auth.uid || isAdmin());
+
+      match /liveLocations/{uid} {
+        allow get, list: if isActiveTravelGroupMember(groupId) || isAdmin();
+        allow create: if isOwner(uid)
+          && isActiveTravelGroupMember(groupId)
+          && isValidLiveLocation(request.resource.data, groupId, uid);
+        allow update: if isOwner(uid)
+          && isActiveTravelGroupMember(groupId)
+          && isValidLiveLocation(request.resource.data, groupId, uid)
+          && areImmutableFieldsUnchanged(['uid', 'groupId']);
+        allow delete: if isOwner(uid)
+          || isTravelGroupCreator(groupId)
+          || isAdmin();
+      }
+
+      match /joinRequests/{uid} {
+        allow get: if isOwner(uid)
+          || isTravelGroupCreator(groupId)
+          || isAdmin();
+        allow list: if isTravelGroupCreator(groupId) || isAdmin();
+        allow create: if isOwner(uid)
+          && isValidJoinRequest(request.resource.data, groupId, uid)
+          && request.resource.data.status == 'pending'
+          && travelGroupExists(groupId)
+          && getTravelGroup(groupId).status == 'active'
+          && getTravelGroup(groupId).memberIds.size() < 4
+          && !(request.auth.uid in getTravelGroup(groupId).memberIds)
+          && request.resource.data.inviteToken == getTravelGroup(groupId).inviteToken;
+        allow update: if (isTravelGroupCreator(groupId) || isAdmin())
+          && isValidJoinRequest(request.resource.data, groupId, uid)
+          && areImmutableFieldsUnchanged(['uid', 'groupId', 'inviteToken', 'createdAt']);
+        allow delete: if isOwner(uid)
+          || isTravelGroupCreator(groupId)
+          || isAdmin();
+      }
+    }
+
+    match /groupInvites/{token} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated()
+        && isValidGroupInvite(request.resource.data, token)
+        && request.resource.data.creatorId == request.auth.uid
+        && request.resource.data.status == 'active';
+      allow update: if isAuthenticated()
+        && (resource.data.creatorId == request.auth.uid || isAdmin())
+        && isValidGroupInvite(request.resource.data, token)
+        && areImmutableFieldsUnchanged(['token', 'groupId', 'creatorId', 'createdAt']);
+      allow delete: if isAuthenticated()
+        && (resource.data.creatorId == request.auth.uid || isAdmin());
     }
 
     // -----------------------------------------------------------
