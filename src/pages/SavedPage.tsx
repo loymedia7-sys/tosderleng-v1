@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart } from 'lucide-react';
+import { CloudOff, Heart } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { DestinationCard } from '../components/ui/DestinationCard';
@@ -16,12 +16,23 @@ export const SavedPage: React.FC = () => {
   return (
     <AppShell>
       <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">
-        <h1 className="text-2xl font-extrabold text-[#111E16]">{t('navSaved', lang)}</h1>
-        <p className="mt-1 text-xs text-[#6C8073]">
-          {lang === 'km'
-            ? 'ទីកន្លែងទេសចរណ៍ដែលអ្នកបានរក្សាទុកសម្រាប់ដំណើរកម្សាន្តបន្ទាប់'
-            : 'Destinations you have bookmarked for your next Battambang adventure.'}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-extrabold text-[#111E16]">{t('navSaved', lang)}</h1>
+            <p className="mt-1 text-xs text-[#6C8073]">
+              {lang === 'km'
+                ? 'ទីកន្លែងទេសចរណ៍ដែលអ្នកបានរក្សាទុកសម្រាប់ដំណើរកម្សាន្តបន្ទាប់'
+                : 'Destinations you have bookmarked for your next Battambang adventure.'}
+            </p>
+          </div>
+          <Link
+            to="/offline"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#054722] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0A5E2E]"
+          >
+            <CloudOff className="h-4 w-4 text-[#F5C400]" />
+            <span>{lang === 'km' ? 'មជ្ឈមណ្ឌលអហ្វឡាញ' : 'Offline Center'}</span>
+          </Link>
+        </div>
 
         {!firebaseUser ? (
           <div className="mx-auto mt-8 max-w-md rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-[#E6E0D0]">

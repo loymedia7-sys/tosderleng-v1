@@ -1,16 +1,21 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
+  CloudOff,
   Compass,
   Globe,
   Heart,
   Home,
   Map as MapIcon,
+  RefreshCw,
   Search,
   Shield,
   User,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { t } from '../../lib/i18n';
 
 interface AppShellProps {
@@ -25,8 +30,16 @@ export const AppShell: React.FC<AppShellProps> = ({
   fullBleed = false,
 }) => {
   const { lang, toggleLang, profile, isAdmin, toast } = useApp();
+  const isOnline = useOnlineStatus();
+  const [swUpdateReady, setSwUpdateReady] = useState(false);
   const location = useLocation();
   const isMapPage = location.pathname === '/map';
+
+  useEffect(() => {
+    const onSwUpdate = () => setSwUpdateReady(true);
+    window.addEventListener('tdl-sw-update', onSwUpdate);
+    return () => window.removeEventListener('tdl-sw-update', onSwUpdate);
+  }, []);
 
   const mobileTabs = [
     { to: '/', label: t('navHome', lang), icon: Home, end: true },
@@ -40,6 +53,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     { to: '/', label: t('navHome', lang), end: true },
     { to: '/explore', label: t('navExplore', lang) },
     { to: '/map', label: t('navMap', lang) },
+    { to: '/offline', label: t('navOffline', lang) },
     { to: '/trips', label: t('navTrips', lang) },
     { to: '/food', label: t('navFood', lang) },
     { to: '/stays', label: t('navStays', lang) },
@@ -50,18 +64,18 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Sticky Top Header */}
       {!isMapPage && (
         <header className="safe-top sticky top-0 z-40 border-b border-[#E6E0D0]/80 bg-[#FAF9F5]/92 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 lg:px-6">
-            <Link to="/" className="flex items-center gap-2.5">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 lg:px-6">
+            <Link to="/" className="flex min-w-0 items-center gap-2.5">
               <img
                 src="/app-icon-96.png"
                 alt="TosDerLeng"
-                className="h-10 w-10 rounded-xl shadow-sm ring-1 ring-[#054722]/15"
+                className="h-10 w-10 shrink-0 rounded-xl shadow-sm ring-1 ring-[#054722]/15"
               />
-              <div className="leading-tight">
-                <div className="text-base font-extrabold tracking-tight text-[#054722]">
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-base font-extrabold tracking-tight text-[#054722]">
                   {t('appName', lang)}
                 </div>
-                <div className="text-[11px] font-semibold text-[#6C8073]">
+                <div className="truncate text-[11px] font-semibold text-[#6C8073]">
                   {t('appSubtitle', lang)}
                 </div>
               </div>
@@ -88,7 +102,33 @@ export const AppShell: React.FC<AppShellProps> = ({
             </nav>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {/* Online / Offline Indicator */}
+              <Link
+                to="/offline"
+                title={isOnline ? (lang === 'km' ? 'អនឡាញ • មជ្ឈមណ្ឌលអហ្វឡាញ' : 'Online • Offline Center') : (lang === 'km' ? 'កំពុងអហ្វឡាញ' : 'Offline Mode')}
+                className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-bold ring-1 transition ${
+                  isOnline
+                    ? 'bg-emerald-50 text-emerald-900 ring-emerald-200 hover:bg-emerald-100'
+                    : 'bg-amber-100 text-amber-950 ring-amber-300'
+                }`}
+              >
+                {isOnline ? (
+                  <Wifi className="h-3.5 w-3.5 text-emerald-700" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5 text-amber-800" />
+                )}
+                <span className="hidden sm:inline">
+                  {isOnline
+                    ? lang === 'km'
+                      ? 'អនឡាញ'
+                      : 'Online'
+                    : lang === 'km'
+                    ? 'អហ្វឡាញ'
+                    : 'Offline'}
+                </span>
+              </Link>
+
               <Link
                 to="/search"
                 aria-label="Search"
@@ -100,7 +140,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={toggleLang}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-[#054722] ring-1 ring-[#E6E0D0] transition hover:bg-[#E5F3EA]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-2.5 text-xs font-bold text-[#054722] ring-1 ring-[#E6E0D0] transition hover:bg-[#E5F3EA] sm:px-3"
                 aria-label="Switch language"
               >
                 <Globe className="h-4 w-4 text-[#C5930B]" />
@@ -136,6 +176,36 @@ export const AppShell: React.FC<AppShellProps> = ({
               </Link>
             </div>
           </div>
+
+          {/* Offline Mode Banner */}
+          {!isOnline && (
+            <div className="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-[11px] font-bold text-amber-950">
+              <CloudOff className="mr-1.5 inline h-3.5 w-3.5 text-amber-700" />
+              {lang === 'km'
+                ? 'អ្នកកំពុងប្រើប្រាស់អហ្វឡាញ — ផែនទី និងទីកន្លែងដែលបានទាញយកនៅតែអាចប្រើបាន។'
+                : 'You are offline — downloaded maps, destinations, and GPS navigation remain available.'}{' '}
+              <Link to="/offline" className="underline text-[#054722]">
+                {lang === 'km' ? 'បើកមជ្ឈមណ្ឌលអហ្វឡាញ' : 'Open Offline Center'}
+              </Link>
+            </div>
+          )}
+
+          {/* Service Worker Update Ready Banner */}
+          {swUpdateReady && (
+            <div className="border-t border-emerald-200 bg-[#E5F3EA] px-4 py-1.5 text-center text-[11px] font-bold text-[#054722]">
+              <RefreshCw className="mr-1.5 inline h-3.5 w-3.5" />
+              {lang === 'km'
+                ? 'មានកំណែថ្មីនៃកម្មវិធីតោះដើរលេង។'
+                : 'A new version of TosDerLeng is ready.'}{' '}
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="ml-1 rounded-md bg-[#054722] px-2 py-0.5 text-[10px] text-white"
+              >
+                {lang === 'km' ? 'ផ្ទុកឡើងវិញ' : 'Reload'}
+              </button>
+            </div>
+          )}
         </header>
       )}
 
@@ -170,6 +240,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <ul className="mt-3 space-y-2 text-xs text-[#E5F3EA]/80">
                 <li><Link to="/places" className="hover:text-white">{t('navPlaces', lang)}</Link></li>
                 <li><Link to="/map" className="hover:text-white">{t('exploreOnMap', lang)}</Link></li>
+                <li><Link to="/offline" className="hover:text-white">{lang === 'km' ? 'មជ្ឈមណ្ឌលអហ្វឡាញ' : 'Offline Center'}</Link></li>
                 <li><Link to="/food" className="hover:text-white">{t('navFood', lang)}</Link></li>
                 <li><Link to="/stays" className="hover:text-white">{t('navStays', lang)}</Link></li>
               </ul>

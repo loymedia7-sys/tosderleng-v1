@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Globe, Heart, LogOut, Route, Shield, Star, Trash2 } from 'lucide-react';
+import { CloudOff, Globe, Heart, LogOut, Route, Shield, Star, Trash2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { GoogleSignInButton } from '../components/ui/GoogleSignInButton';
@@ -37,7 +37,7 @@ export const ProfilePage: React.FC = () => {
   if (!firebaseUser || !profile) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-md px-4 py-12">
+        <div className="mx-auto max-w-md space-y-4 px-4 py-12">
           <div className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-[#E6E0D0]">
             <img
               src="/app-icon-192.png"
@@ -56,6 +56,24 @@ export const ProfilePage: React.FC = () => {
               <GoogleSignInButton />
             </div>
           </div>
+          <Link
+            to="/offline"
+            className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] transition hover:ring-[#054722]"
+          >
+            <div className="flex items-center gap-3">
+              <CloudOff className="h-6 w-6 text-[#054722]" />
+              <div>
+                <div className="text-sm font-extrabold text-[#111E16]">
+                  {lang === 'km' ? 'មជ្ឈមណ្ឌលអហ្វឡាញ' : 'Offline Center'}
+                </div>
+                <div className="text-[11px] text-[#6C8073]">
+                  {lang === 'km'
+                    ? 'ទាញយកផែនទីខេត្ត និងរុករក GPS អហ្វឡាញ'
+                    : 'Download province maps & navigate offline'}
+                </div>
+              </div>
+            </div>
+          </Link>
         </div>
       </AppShell>
     );
@@ -113,7 +131,22 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Quick Stats & Language */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            to="/offline"
+            className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0] transition hover:ring-[#054722]"
+          >
+            <CloudOff className="h-6 w-6 text-[#054722]" />
+            <div>
+              <div className="text-sm font-extrabold text-[#111E16]">
+                {lang === 'km' ? 'មជ្ឈមណ្ឌលអហ្វឡាញ' : 'Offline Center'}
+              </div>
+              <div className="text-[11px] text-[#6C8073]">
+                {lang === 'km' ? 'ផែនទី និង GPS អហ្វឡាញ' : 'Offline maps & GPS'}
+              </div>
+            </div>
+          </Link>
+
           <Link
             to="/saved"
             className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#E6E0D0]"

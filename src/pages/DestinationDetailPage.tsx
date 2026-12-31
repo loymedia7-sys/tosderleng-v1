@@ -5,7 +5,9 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  CloudOff,
   Copy,
+  Download,
   Flag,
   Heart,
   Image as ImageIcon,
@@ -28,6 +30,12 @@ import { DestinationCard } from '../components/ui/DestinationCard';
 import { getOptimizedImageUrl } from '../lib/cloudinary';
 import { getGoogleMapsDirectionsUrl, haversineDistanceKm, formatDistance } from '../lib/geo';
 import { pickLocalized, t } from '../lib/i18n';
+import {
+  downloadDestinationOffline,
+  isDestinationDownloadedOffline,
+  removeDestinationOffline,
+} from '../lib/offlineDestinations';
+import { getOfflineDestinationBySlug, type OfflineDestinationRecord } from '../lib/offlineDb';
 import {
   deleteReviewInDb,
   fetchDestinationReviews,
@@ -57,7 +65,12 @@ export const DestinationDetailPage: React.FC = () => {
     showToast,
   } = useApp();
 
-  const destination = destinations.find((d) => d.slug === slug);
+  const [offlineFallback, setOfflineFallback] = useState<OfflineDestinationRecord | null>(null);
+  const [isOfflineSaved, setIsOfflineSaved] = useState(false);
+  const [savingOffline, setSavingOffline] = useState(false);
+
+  const liveDestination = destinations.find((d) => d.slug === slug);
+  const destination = liveDestination || offlineFallback?.destination;
   const [reviews, setReviews] = useState<Review[]>([]);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -80,9 +93,22 @@ export const DestinationDetailPage: React.FC = () => {
   const [photoCaption, setPhotoCaption] = useState('');
 
   useEffect(() => {
+    if (!slug) return;
+    getOfflineDestinationBySlug(slug)
+      .then((rec) => {
+        setOfflineFallback(rec || null);
+        if (rec) setIsOfflineSaved(true);
+      })
+      .catch(() => {});
+  }, [slug]);
+
+  useEffect(() => {
     if (!destination) return;
     document.title = `${pickLocalized(destination.name, lang)} — តោះដើរលេង TosDerLeng`;
-    fetchDestinationReviews(destination.id, firebaseUser?.uid).then(setReviews);
+    isDestinationDownloadedOffline(destination.id).then(setIsOfflineSaved).catch(() => {});
+    fetchDestinationReviews(destination.id, firebaseUser?.uid)
+      .then(setReviews)
+      .catch(() => {});
   }, [destination, firebaseUser?.uid, lang]);
 
   const ownReview = useMemo(
@@ -108,10 +134,16 @@ export const DestinationDetailPage: React.FC = () => {
     );
   }
 
-  const category = categories.find((c) => c.id === destination.categoryId);
-  const district = districts.find((d) => d.id === destination.districtId);
-  const destActivities = activities.filter((a) => a.destinationId === destination.id);
-  const destSubLocations = subLocations.filter((s) => s.destinationId === destination.id);
+  const category =
+    categories.find((c) => c.id === destination.categoryId) || offlineFallback?.category;
+  const district =
+    districts.find((d) => d.id === destination.districtId) || offlineFallback?.district;
+  const destActivities = liveDestination
+    ? activities.filter((a) => a.destinationId === destination.id)
+    : offlineFallback?.activities || [];
+  const destSubLocations = liveDestination
+    ? subLocations.filter((s) => s.destinationId === destination.id)
+    : offlineFallback?.subLocations || [];
   const nearbyServices = services.filter(
     (s) =>
       s.destinationId === destination.id ||
@@ -325,6 +357,65 @@ export const DestinationDetailPage: React.FC = () => {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={savingOffline}
+              onClick={async () => {
+                setSavingOffline(true);
+                try {
+                  if (isOfflineSaved) {
+                    await removeDestinationOffline(destination.id);
+                    setIsOfflineSaved(false);
+                    showToast(
+                      lang === 'km'
+                        ? 'បានដកចេញពីទិន្នន័យអហ្វឡាញ'
+                        : 'Removed from offline storage'
+                    );
+                  } else {
+                    await downloadDestinationOffline({
+                      destination,
+                      activities: destActivities,
+                      subLocations: destSubLocations,
+                      category,
+                      district,
+                    });
+                    setIsOfflineSaved(true);
+                    showToast(
+                      lang === 'km'
+                        ? 'បានទាញយកទីកន្លែង និងរូបភាពសម្រាប់ប្រើអហ្វឡាញ!'
+                        : 'Destination & photos saved for offline use!'
+                    );
+                  }
+                } finally {
+                  setSavingOffline(false);
+                }
+              }}
+              className={`flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold backdrop-blur transition ${
+                isOfflineSaved
+                  ? 'bg-[#054722]/90 text-[#F5C400]'
+                  : 'bg-black/45 text-white hover:bg-black/70'
+              }`}
+              aria-label={lang === 'km' ? 'រក្សាទុកអហ្វឡាញ' : 'Save Offline'}
+            >
+              {isOfflineSaved ? (
+                <CloudOff className="h-4 w-4" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              <span className="hidden sm:inline">
+                {savingOffline
+                  ? lang === 'km'
+                    ? 'កំពុងទាញ...'
+                    : 'Saving...'
+                  : isOfflineSaved
+                  ? lang === 'km'
+                    ? 'មានអហ្វឡាញ'
+                    : 'Offline Ready'
+                  : lang === 'km'
+                  ? 'ទុកអហ្វឡាញ'
+                  : 'Save Offline'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={handleShare}

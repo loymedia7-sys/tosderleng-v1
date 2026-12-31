@@ -5,6 +5,7 @@ import 'leaflet.markercluster';
 import {
   ArrowLeft,
   ChevronRight,
+  CloudOff,
   Compass,
   Crosshair,
   Layers,
@@ -28,6 +29,7 @@ import {
   haversineDistanceKm,
 } from '../lib/geo';
 import { pickLocalized, t } from '../lib/i18n';
+import { createOfflineAwareTileLayer } from '../lib/offlineMaps';
 import type { Destination, GeoCoordinates, ServiceItem } from '../types';
 
 export const MapPage: React.FC = () => {
@@ -87,10 +89,7 @@ export const MapPage: React.FC = () => {
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    const standardTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
+    const standardTiles = createOfflineAwareTileLayer().addTo(map);
 
     const clusterGroup = (L as unknown as { markerClusterGroup: (opts?: Record<string, unknown>) => L.MarkerClusterGroup }).markerClusterGroup({
       showCoverageOnHover: false,
@@ -120,23 +119,24 @@ export const MapPage: React.FC = () => {
     };
   }, []);
 
-  // Switch Standard vs Satellite Tile Layer
+  // Switch Standard (offline-aware) vs Satellite Tile Layer
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
-    const url =
-      layerMode === 'satellite'
-        ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const attribution =
-      layerMode === 'satellite'
-        ? 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
-        : '&copy; OpenStreetMap contributors';
-
-    tileLayerRef.current = L.tileLayer(url, { attribution, maxZoom: 19 }).addTo(map);
+    if (layerMode === 'satellite') {
+      tileLayerRef.current = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+          maxZoom: 19,
+        }
+      ).addTo(map);
+    } else {
+      tileLayerRef.current = createOfflineAwareTileLayer().addTo(map);
+    }
   }, [layerMode]);
 
   // Render Destination & Optional Service Markers
@@ -459,6 +459,13 @@ export const MapPage: React.FC = () => {
             >
               <Utensils className="h-5 w-5" />
             </button>
+            <Link
+              to="/offline"
+              title={lang === 'km' ? 'មជ្ឈមណ្ឌលអហ្វឡាញ' : 'Offline Center'}
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#054722] shadow-md ring-1 ring-[#E6E0D0] transition hover:bg-[#E5F3EA]"
+            >
+              <CloudOff className="h-5 w-5" />
+            </Link>
           </div>
 
           {/* Draggable / Expandable Selected Destination Bottom Sheet */}

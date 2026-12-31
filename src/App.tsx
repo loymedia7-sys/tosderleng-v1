@@ -15,6 +15,8 @@ import { SearchPage } from './pages/SearchPage';
 import { AboutPage } from './pages/AboutPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { OfflineCenterPage } from './pages/OfflineCenterPage';
+import { OfflineNavigatePage } from './pages/OfflineNavigatePage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminDestinationsPage } from './pages/admin/AdminDestinationsPage';
@@ -37,6 +39,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/map" element={<MapPage />} />
+          <Route path="/offline" element={<OfflineCenterPage />} />
+          <Route path="/offline/navigate" element={<OfflineNavigatePage />} />
           <Route path="/places" element={<PlacesDirectoryPage mode="all" />} />
           <Route path="/places/:slug" element={<DestinationDetailPage />} />
           <Route path="/categories/:slug" element={<PlacesDirectoryPage mode="category" />} />
