@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const SHELL_CACHE = `tdl-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `tdl-assets-${CACHE_VERSION}`;
 const FONT_CACHE = `tdl-fonts-${CACHE_VERSION}`;
@@ -60,8 +60,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // 1. Offline-downloaded map tiles (CARTO) — Cache-first from user tile cache
-  if (url.hostname.endsWith('basemaps.cartocdn.com')) {
+  // 1. Offline-downloaded map tiles (OpenStreetMap) — Cache-first from user tile cache
+  if (url.hostname === 'tile.openstreetmap.org' || url.hostname.endsWith('.tile.openstreetmap.org')) {
     event.respondWith(
       caches.open('tdl-offline-tiles-v1').then((cache) =>
         cache.match(request).then((cached) => cached || fetch(request))

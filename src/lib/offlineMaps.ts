@@ -12,15 +12,14 @@ import {
 } from './offlineDb';
 
 /**
- * CORS-enabled raster tile URL template (CARTO Voyager).
+ * OpenStreetMap raster tile URL template (no API key required, CORS-enabled).
  * Exact same URL is used by the downloader, Service Worker, and Leaflet map
  * so cached tiles match 1:1 with zero duplication.
  */
 export const OFFLINE_TILE_URL_TEMPLATE =
-  'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-export const OFFLINE_TILE_ATTRIBUTION =
-  '&copy; OpenStreetMap contributors &copy; CARTO';
+export const OFFLINE_TILE_ATTRIBUTION = '&copy; OpenStreetMap contributors';
 
 /** Average raster tile size estimate (~18 KB) for pre-download size display */
 const AVG_TILE_BYTES = 18 * 1024;

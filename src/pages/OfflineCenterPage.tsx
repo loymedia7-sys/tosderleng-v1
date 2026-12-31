@@ -341,7 +341,7 @@ export const OfflineCenterPage: React.FC = () => {
       <div className="mx-auto max-w-7xl px-4 py-5 lg:px-6 lg:py-8">
         {/* Hero Header */}
         <section className="rounded-3xl bg-gradient-to-br from-[#054722] to-[#022B13] p-5 text-white shadow-md sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-[#F5C400]">

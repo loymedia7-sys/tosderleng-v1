@@ -119,7 +119,6 @@ export const OfflineNavigatePage: React.FC = () => {
       zoomControl: false,
     });
 
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
     createOfflineAwareTileLayer().addTo(map);
 
     destLayerRef.current = L.layerGroup().addTo(map);
