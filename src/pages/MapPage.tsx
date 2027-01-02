@@ -584,15 +584,13 @@ export const MapPage: React.FC = () => {
                   <span>{lang === 'km' ? 'មើលព័ត៌មានលម្អិត' : 'View Details'}</span>
                   <ChevronRight className="h-4 w-4" />
                 </Link>
-                <a
-                  href={getGoogleMapsDirectionsUrl(selectedDest.location, userLocation)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to={`/navigate/${selectedDest.slug}`}
                   className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#F5C400] text-xs font-extrabold text-[#022B13]"
                 >
                   <Navigation className="h-4 w-4" />
-                  <span>{t('directions', lang)}</span>
-                </a>
+                  <span>{lang === 'km' ? 'បង្ហាញផ្លូវ' : 'Go Direct'}</span>
+                </Link>
               </div>
             </div>
           )}

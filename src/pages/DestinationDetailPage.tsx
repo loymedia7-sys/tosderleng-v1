@@ -1048,14 +1048,20 @@ export const DestinationDetailPage: React.FC = () => {
         <aside className="min-w-0 space-y-5">
           {/* Desktop Primary Action Card */}
           <div className="hidden space-y-2.5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[#E6E0D0] lg:block">
+            <Link
+              to={`/navigate/${destination.slug}`}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#054722] text-sm font-extrabold text-white shadow-sm transition hover:bg-[#0A5E2E]"
+            >
+              <Navigation className="h-4.5 w-4.5 text-[#F5C400]" />
+              <span>{lang === 'km' ? 'បង្ហាញផ្លូវ (Go Direct)' : 'Go Direct'}</span>
+            </Link>
             <a
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#054722] text-sm font-extrabold text-white transition hover:bg-[#0A5E2E]"
+              className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FEF6D6] text-xs font-bold text-[#054722] transition hover:bg-[#F5C400]/40"
             >
-              <Navigation className="h-4.5 w-4.5 text-[#F5C400]" />
-              {t('directions', lang)}
+              <span>{lang === 'km' ? 'បើកក្នុង Google Maps' : 'Open in Google Maps'}</span>
             </a>
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -1201,15 +1207,13 @@ export const DestinationDetailPage: React.FC = () => {
       {/* Mobile Sticky Action Bar (Above Bottom Nav) */}
       <div className="fixed inset-x-0 bottom-[66px] z-40 border-t border-[#E6E0D0] bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-2">
-          <a
-            href={directionsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to={`/navigate/${destination.slug}`}
             className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#054722] text-sm font-extrabold text-white shadow-sm"
           >
             <Navigation className="h-4.5 w-4.5 text-[#F5C400]" />
-            {t('directions', lang)}
-          </a>
+            <span>{lang === 'km' ? 'បង្ហាញផ្លូវ (Go Direct)' : 'Go Direct'}</span>
+          </Link>
           <button
             type="button"
             onClick={() => toggleFavorite(destination.id)}

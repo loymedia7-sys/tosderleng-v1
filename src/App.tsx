@@ -17,6 +17,7 @@ import { LoginPage } from './pages/LoginPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { OfflineCenterPage } from './pages/OfflineCenterPage';
 import { OfflineNavigatePage } from './pages/OfflineNavigatePage';
+import { GoDirectPage } from './pages/GoDirectPage';
 import { LiveFriendsHomePage } from './pages/friends/LiveFriendsHomePage';
 import { CreateGroupPage } from './pages/friends/CreateGroupPage';
 import { JoinGroupPage } from './pages/friends/JoinGroupPage';
@@ -46,6 +47,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/map" element={<MapPage />} />
+          <Route path="/navigate" element={<GoDirectPage />} />
+          <Route path="/navigate/:slug" element={<GoDirectPage />} />
           <Route path="/offline" element={<OfflineCenterPage />} />
           <Route path="/offline/navigate" element={<OfflineNavigatePage />} />
           <Route path="/friends" element={<LiveFriendsHomePage />} />

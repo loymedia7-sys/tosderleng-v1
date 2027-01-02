@@ -549,6 +549,28 @@ export const LiveGroupMapPage: React.FC = () => {
 
             {group.destination && (
               <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  to={
+                    group.destination.destinationId
+                      ? `/navigate/${
+                          destinations.find((d) => d.id === group.destination?.destinationId)
+                            ?.slug || ''
+                        }?lat=${group.destination.latitude}&lng=${
+                          group.destination.longitude
+                        }&name=${encodeURIComponent(
+                          lang === 'km' ? group.destination.nameKm : group.destination.nameEn
+                        )}`
+                      : `/navigate?lat=${group.destination.latitude}&lng=${
+                          group.destination.longitude
+                        }&name=${encodeURIComponent(
+                          lang === 'km' ? group.destination.nameKm : group.destination.nameEn
+                        )}`
+                  }
+                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#054722] px-2.5 text-[11px] font-extrabold text-white"
+                >
+                  <Navigation className="h-3 w-3 text-[#F5C400]" />
+                  <span>{lang === 'km' ? 'បង្ហាញផ្លូវ' : 'Go Direct'}</span>
+                </Link>
                 {isOnline && (
                   <a
                     href={getGoogleMapsDirectionsUrl(
@@ -565,20 +587,19 @@ export const LiveGroupMapPage: React.FC = () => {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F5C400] px-2.5 text-[11px] font-extrabold text-[#022B13]"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F5C400] px-2 text-[11px] font-extrabold text-[#022B13]"
+                    title="Google Maps"
                   >
-                    <Navigation className="h-3 w-3" />
-                    <span>Go</span>
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
                 {group.destination.destinationId && (
                   <Link
                     to={`/offline/navigate?dest=${group.destination.destinationId}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#054722] px-2.5 text-[11px] font-bold text-white"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#FAF9F5] px-2 text-[11px] font-bold text-[#054722] ring-1 ring-[#E6E0D0]"
                     title={lang === 'km' ? 'រុករកអហ្វឡាញ' : 'Offline Nav'}
                   >
-                    <Compass className="h-3 w-3 text-[#F5C400]" />
+                    <Compass className="h-3 w-3" />
                   </Link>
                 )}
               </div>
